@@ -12,6 +12,7 @@ import Dashboard from "./Dashboard.jsx";
 
 const navItems = [
   ["Beranda", "beranda"],
+  ["Pengumuman", "pengumuman"],
   ["Profil", "profil"],
   ["Fasilitas", "fasilitas"],
   ["Kegiatan", "kegiatan"],
@@ -115,6 +116,11 @@ function App() {
   const [registrationMessage, setRegistrationMessage] = useState("");
   const [registrationSuccess, setRegistrationSuccess] = useState(false);
 
+  // STATE PENGUMUMAN
+  const [announcements, setAnnouncements] = useState([]);
+  const [announcementLoading, setAnnouncementLoading] = useState(true);
+  const [announcementError, setAnnouncementError] = useState("");
+
   const [view, setView] = useState("home");
   const [session, setSession] = useState(null);
   const [profile, setProfile] = useState(null);
@@ -123,7 +129,53 @@ function App() {
 
   const closeMenu = () => setMenuOpen(false);
 
-  // Mengirim pendaftaran mahasiswa ke Supabase
+  // MENGAMBIL PENGUMUMAN DARI SUPABASE
+  useEffect(() => {
+    let mounted = true;
+
+    async function loadAnnouncements() {
+      try {
+        setAnnouncementLoading(true);
+        setAnnouncementError("");
+
+        const { data, error } = await supabase
+          .from("announcements")
+          .select("id, title, content, created_at")
+          .eq("is_published", true)
+          .order("created_at", { ascending: false });
+
+        if (error) throw error;
+
+        if (mounted) {
+          setAnnouncements(data || []);
+        }
+      } catch (error) {
+        console.error("Gagal mengambil pengumuman:", error);
+
+        if (mounted) {
+          setAnnouncementError(
+            "Pengumuman belum dapat dimuat. Silakan coba kembali nanti."
+          );
+        }
+      } finally {
+        if (mounted) {
+          setAnnouncementLoading(false);
+        }
+      }
+    }
+
+    loadAnnouncements();
+
+    // Memperbarui pengumuman setiap 60 detik
+    const refreshInterval = setInterval(loadAnnouncements, 60000);
+
+    return () => {
+      mounted = false;
+      clearInterval(refreshInterval);
+    };
+  }, []);
+
+  // MENGIRIM PENDAFTARAN MAHASISWA KE SUPABASE
   async function handleRegistration(e) {
     e.preventDefault();
 
@@ -172,7 +224,7 @@ function App() {
     }
   }
 
-  // Memeriksa sesi login Supabase
+  // MEMERIKSA SESI LOGIN SUPABASE
   useEffect(() => {
     let mounted = true;
 
@@ -226,7 +278,7 @@ function App() {
     };
   }, []);
 
-  // Memeriksa profil dan hak akses
+  // MEMERIKSA PROFIL DAN HAK AKSES
   useEffect(() => {
     let active = true;
 
@@ -292,7 +344,7 @@ function App() {
     };
   }, [session, profile, authLoading]);
 
-  // Fungsi keluar dari dashboard
+  // FUNGSI KELUAR DARI DASHBOARD
   async function handleLogout() {
     await supabase.auth.signOut();
     setSession(null);
@@ -300,7 +352,7 @@ function App() {
     setView("home");
   }
 
-  // Pemeriksaan awal
+  // PEMERIKSAAN AWAL
   if (authLoading || profileLoading) {
     return (
       <div className="login-page">
@@ -317,7 +369,7 @@ function App() {
     );
   }
 
-  // Halaman Login Pengurus
+  // HALAMAN LOGIN PENGURUS
   if (view === "login") {
     return (
       <Login
@@ -331,7 +383,7 @@ function App() {
     );
   }
 
-  // Halaman Dashboard
+  // HALAMAN DASHBOARD
   if (view === "dashboard" && session && profile) {
     return (
       <Dashboard
@@ -342,7 +394,7 @@ function App() {
     );
   }
 
-  // Website utama AMPLJ
+  // WEBSITE UTAMA AMPLJ
   return (
     <div>
       <div className="topline">
@@ -405,6 +457,7 @@ function App() {
       </header>
 
       <main>
+        {/* BERANDA */}
         <section className="hero" id="beranda">
           <div className="hero-overlay" />
 
@@ -452,6 +505,63 @@ function App() {
           </div>
         </section>
 
+        {/* PENGUMUMAN TERBARU */}
+        <section
+          className="announcement-section section-pad"
+          id="pengumuman"
+        >
+          <div className="container">
+            <SectionHeading
+              eyebrow="INFORMASI ASRAMA"
+              title="Pengumuman terbaru."
+              description="Informasi dan pemberitahuan resmi dari pengurus Asrama Mahasiswa Putra Lanny Jaya."
+            />
+
+            {announcementLoading ? (
+              <p className="announcement-status">
+                Memuat pengumuman...
+              </p>
+            ) : announcementError ? (
+              <p className="announcement-status">
+                {announcementError}
+              </p>
+            ) : announcements.length === 0 ? (
+              <p className="announcement-status">
+                Belum ada pengumuman yang diterbitkan.
+              </p>
+            ) : (
+              <div className="announcement-grid">
+                {announcements.map((item) => (
+                  <article className="announcement-card" key={item.id}>
+                    <div className="announcement-card-top">
+                      <span className="announcement-label">
+                        PENGUMUMAN AMPLJ
+                      </span>
+
+                      <span className="announcement-date">
+                        {item.created_at
+                          ? new Date(item.created_at).toLocaleDateString(
+                              "id-ID",
+                              {
+                                day: "numeric",
+                                month: "long",
+                                year: "numeric"
+                              }
+                            )
+                          : ""}
+                      </span>
+                    </div>
+
+                    <h3>{item.title}</h3>
+                    <p>{item.content}</p>
+                  </article>
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* PROFIL */}
         <section className="intro section-pad" id="profil">
           <div className="container intro-grid">
             <div className="intro-visual">
@@ -510,6 +620,7 @@ function App() {
           </div>
         </section>
 
+        {/* MISI */}
         <section className="mission-band">
           <div className="container mission-inner">
             <div>
@@ -529,6 +640,7 @@ function App() {
           </div>
         </section>
 
+        {/* FASILITAS */}
         <section className="section-pad facilities" id="fasilitas">
           <div className="container">
             <SectionHeading
@@ -558,6 +670,7 @@ function App() {
           </div>
         </section>
 
+        {/* KEGIATAN */}
         <section className="activities section-pad" id="kegiatan">
           <div className="container activities-grid">
             <div className="activities-intro">
@@ -587,6 +700,7 @@ function App() {
           </div>
         </section>
 
+        {/* GALERI */}
         <section className="gallery-section section-pad" id="galeri">
           <div className="container">
             <div className="gallery-heading">
@@ -615,6 +729,7 @@ function App() {
           </div>
         </section>
 
+        {/* PENGURUS */}
         <section className="leaders section-pad" id="pengurus">
           <div className="container leaders-inner">
             <div>
@@ -652,7 +767,7 @@ function App() {
           </div>
         </section>
 
-        {/* FORMULIR PENDAFTARAN MAHASISWA */}
+        {/* PENDAFTARAN */}
         <section
           className="registration-section section-pad"
           id="pendaftaran"
@@ -827,6 +942,7 @@ function App() {
           </div>
         </section>
 
+        {/* KONTAK */}
         <section className="contact-section section-pad" id="kontak">
           <div className="container contact-grid">
             <div>
@@ -896,10 +1012,7 @@ function App() {
                 untuk mengetahui persyaratan dan prosedur selanjutnya.
               </p>
 
-              <a
-                className="button button-gold"
-                href="#pendaftaran"
-              >
+              <a className="button button-gold" href="#pendaftaran">
                 Isi Formulir Pendaftaran <ArrowUpRight size={17} />
               </a>
 
@@ -920,6 +1033,7 @@ function App() {
         </section>
       </main>
 
+      {/* FOOTER */}
       <footer className="footer">
         <div className="container footer-main">
           <a className="brand brand-footer" href="#beranda">
@@ -969,6 +1083,7 @@ function App() {
         </div>
       </footer>
 
+      {/* LIGHTBOX GALERI */}
       {activeImage && (
         <div
           className="lightbox"
