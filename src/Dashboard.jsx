@@ -12,7 +12,13 @@ import {
   Home,
   RefreshCw,
   CheckCircle,
-  XCircle
+  XCircle,
+  Plus,
+  Search,
+  Edit,
+  Trash2,
+  Save,
+  X
 } from "lucide-react";
 
 const menus = [
@@ -40,6 +46,12 @@ const emptyData = {
   complaints: []
 };
 
+const emptyResidentForm = {
+  full_name: "",
+  nim: "",
+  room_number: ""
+};
+
 export default function Dashboard({ session, profile, onLogout }) {
   const [active, setActive] = useState("overview");
   const [data, setData] = useState(emptyData);
@@ -48,6 +60,12 @@ export default function Dashboard({ session, profile, onLogout }) {
   const [notice, setNotice] = useState("");
   const [roomDrafts, setRoomDrafts] = useState({});
   const [actionLoading, setActionLoading] = useState("");
+
+  // State khusus pengelolaan penghuni.
+  const [showResidentForm, setShowResidentForm] = useState(false);
+  const [editingResidentId, setEditingResidentId] = useState(null);
+  const [residentForm, setResidentForm] = useState(emptyResidentForm);
+  const [residentSearch, setResidentSearch] = useState("");
 
   async function loadData() {
     setLoading(true);
@@ -100,6 +118,137 @@ export default function Dashboard({ session, profile, onLogout }) {
     loadData();
   }, []);
 
+  // Membuka form tambah penghuni.
+  function openAddResidentForm() {
+    setEditingResidentId(null);
+    setResidentForm(emptyResidentForm);
+    setShowResidentForm(true);
+    setErrorMessage("");
+    setNotice("");
+  }
+
+  // Membuka form edit penghuni.
+  function openEditResidentForm(resident) {
+    setEditingResidentId(resident.id);
+    setResidentForm({
+      full_name: resident.full_name || "",
+      nim: resident.nim || "",
+      room_number: resident.room_number || ""
+    });
+    setShowResidentForm(true);
+    setErrorMessage("");
+    setNotice("");
+
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth"
+    });
+  }
+
+  // Menutup form penghuni.
+  function closeResidentForm() {
+    setShowResidentForm(false);
+    setEditingResidentId(null);
+    setResidentForm(emptyResidentForm);
+  }
+
+  // Menyimpan penghuni baru atau perubahan data penghuni.
+  async function saveResident(event) {
+    event.preventDefault();
+
+    const fullName = residentForm.full_name.trim();
+    const nim = residentForm.nim.trim();
+    const roomNumber = residentForm.room_number.trim();
+
+    if (!fullName || !nim || !roomNumber) {
+      setErrorMessage("Nama, NIM, dan nomor kamar wajib diisi.");
+      return;
+    }
+
+    setActionLoading("resident-save");
+    setErrorMessage("");
+    setNotice("");
+
+    try {
+      const residentData = {
+        full_name: fullName,
+        nim: nim,
+        room_number: roomNumber
+      };
+
+      if (editingResidentId) {
+        const { error } = await supabase
+          .from("residents")
+          .update(residentData)
+          .eq("id", editingResidentId);
+
+        if (error) throw error;
+
+        setNotice("Data penghuni berhasil diperbarui.");
+      } else {
+        const { error } = await supabase
+          .from("residents")
+          .insert({
+            ...residentData,
+            status: "aktif"
+          });
+
+        if (error) throw error;
+
+        setNotice("Penghuni baru berhasil ditambahkan.");
+      }
+
+      closeResidentForm();
+      await loadData();
+
+    } catch (error) {
+      console.error("Gagal menyimpan penghuni:", error);
+      setErrorMessage(
+        "Gagal menyimpan data penghuni: " +
+        (error.message || "Terjadi kesalahan.")
+      );
+    } finally {
+      setActionLoading("");
+    }
+  }
+
+  // Menghapus data penghuni.
+  async function deleteResident(resident) {
+    const confirmed = window.confirm(
+      `Apakah Anda yakin ingin menghapus data ${resident.full_name}? Tindakan ini tidak dapat dibatalkan.`
+    );
+
+    if (!confirmed) return;
+
+    setActionLoading(`resident-delete-${resident.id}`);
+    setErrorMessage("");
+    setNotice("");
+
+    try {
+      const { error } = await supabase
+        .from("residents")
+        .delete()
+        .eq("id", resident.id);
+
+      if (error) throw error;
+
+      setNotice(
+        `Data penghuni ${resident.full_name} berhasil dihapus.`
+      );
+
+      await loadData();
+
+    } catch (error) {
+      console.error("Gagal menghapus penghuni:", error);
+      setErrorMessage(
+        "Gagal menghapus data penghuni: " +
+        (error.message || "Terjadi kesalahan.")
+      );
+    } finally {
+      setActionLoading("");
+    }
+  }
+
   // Menyetujui pendaftaran dan memasukkan mahasiswa
   // ke dalam tabel residents.
   async function approveRegistration(registration) {
@@ -123,7 +272,6 @@ export default function Dashboard({ session, profile, onLogout }) {
     setNotice("");
 
     try {
-      // Periksa apakah mahasiswa sudah masuk Data Penghuni.
       const { data: existingResident, error: checkError } =
         await supabase
           .from("residents")
@@ -133,7 +281,6 @@ export default function Dashboard({ session, profile, onLogout }) {
 
       if (checkError) throw checkError;
 
-      // Jika belum ada, masukkan ke Data Penghuni.
       if (!existingResident || existingResident.length === 0) {
         const { error: insertError } = await supabase
           .from("residents")
@@ -148,7 +295,6 @@ export default function Dashboard({ session, profile, onLogout }) {
         if (insertError) throw insertError;
       }
 
-      // Perbarui status pendaftaran.
       const { error: updateError } = await supabase
         .from("registrations")
         .update({ status: "diterima" })
@@ -156,16 +302,16 @@ export default function Dashboard({ session, profile, onLogout }) {
 
       if (updateError) throw updateError;
 
-      setNotice(
-        `Pendaftaran ${registration.full_name} berhasil diterima dan dimasukkan ke Data Penghuni.`
-      );
-
       setRoomDrafts((previous) => ({
         ...previous,
         [registration.id]: ""
       }));
 
       await loadData();
+
+      setNotice(
+        `Pendaftaran ${registration.full_name} berhasil diterima dan dimasukkan ke Data Penghuni.`
+      );
 
     } catch (error) {
       console.error("Gagal menyetujui pendaftaran:", error);
@@ -198,11 +344,11 @@ export default function Dashboard({ session, profile, onLogout }) {
 
       if (error) throw error;
 
+      await loadData();
+
       setNotice(
         `Pendaftaran ${registration.full_name} berhasil ditolak.`
       );
-
-      await loadData();
 
     } catch (error) {
       console.error("Gagal menolak pendaftaran:", error);
@@ -215,6 +361,7 @@ export default function Dashboard({ session, profile, onLogout }) {
     }
   }
 
+  // Tampilan tabel umum.
   function renderTable(rows, columns) {
     if (!rows.length) {
       return (
@@ -318,9 +465,7 @@ export default function Dashboard({ session, profile, onLogout }) {
               {isWaiting && (
                 <div className="registration-actions">
                   <div className="registration-room-input">
-                    <label>
-                      Nomor Kamar
-                    </label>
+                    <label>Nomor Kamar</label>
 
                     <input
                       type="text"
@@ -370,18 +515,225 @@ export default function Dashboard({ session, profile, onLogout }) {
     );
   }
 
-  const sections = {
-    residents: {
-      title: "Data Penghuni Asrama",
-      rows: data.residents,
-      columns: [
-        { key: "full_name", label: "Nama" },
-        { key: "nim", label: "NIM" },
-        { key: "room_number", label: "Nomor Kamar" },
-        { key: "status", label: "Status" }
-      ]
-    },
+  // Tampilan khusus pengelolaan data penghuni.
+  function renderResidents() {
+    const search = residentSearch.trim().toLowerCase();
 
+    const filteredResidents = data.residents.filter((resident) => {
+      const name = (resident.full_name || "").toLowerCase();
+      const nim = (resident.nim || "").toLowerCase();
+      const room = (resident.room_number || "").toLowerCase();
+
+      return (
+        name.includes(search) ||
+        nim.includes(search) ||
+        room.includes(search)
+      );
+    });
+
+    return (
+      <div className="resident-management">
+
+        <div className="resident-toolbar">
+          <div className="resident-search">
+            <Search size={18} />
+            <input
+              type="search"
+              placeholder="Cari nama, NIM, atau kamar..."
+              value={residentSearch}
+              onChange={(e) => setResidentSearch(e.target.value)}
+            />
+          </div>
+
+          <button
+            type="button"
+            className="resident-add-button"
+            onClick={openAddResidentForm}
+          >
+            <Plus size={17} />
+            Tambah Penghuni
+          </button>
+        </div>
+
+        {showResidentForm && (
+          <form
+            className="resident-form"
+            onSubmit={saveResident}
+          >
+            <div className="resident-form-heading">
+              <h3>
+                {editingResidentId
+                  ? "Edit Data Penghuni"
+                  : "Tambah Penghuni Baru"}
+              </h3>
+
+              <button
+                type="button"
+                className="resident-close-button"
+                onClick={closeResidentForm}
+                aria-label="Tutup form"
+              >
+                <X size={19} />
+              </button>
+            </div>
+
+            <div className="resident-form-grid">
+              <div>
+                <label>Nama Lengkap</label>
+                <input
+                  type="text"
+                  placeholder="Masukkan nama lengkap"
+                  value={residentForm.full_name}
+                  onChange={(e) =>
+                    setResidentForm((previous) => ({
+                      ...previous,
+                      full_name: e.target.value
+                    }))
+                  }
+                  required
+                />
+              </div>
+
+              <div>
+                <label>Nomor Induk Mahasiswa (NIM)</label>
+                <input
+                  type="text"
+                  placeholder="Masukkan NIM"
+                  value={residentForm.nim}
+                  onChange={(e) =>
+                    setResidentForm((previous) => ({
+                      ...previous,
+                      nim: e.target.value
+                    }))
+                  }
+                  required
+                />
+              </div>
+
+              <div>
+                <label>Nomor Kamar</label>
+                <input
+                  type="text"
+                  placeholder="Contoh: A-01"
+                  value={residentForm.room_number}
+                  onChange={(e) =>
+                    setResidentForm((previous) => ({
+                      ...previous,
+                      room_number: e.target.value
+                    }))
+                  }
+                  required
+                />
+              </div>
+            </div>
+
+            <div className="resident-form-actions">
+              <button
+                type="button"
+                className="resident-cancel-button"
+                onClick={closeResidentForm}
+                disabled={actionLoading === "resident-save"}
+              >
+                Batal
+              </button>
+
+              <button
+                type="submit"
+                className="resident-save-button"
+                disabled={actionLoading === "resident-save"}
+              >
+                <Save size={16} />
+                {actionLoading === "resident-save"
+                  ? "Menyimpan..."
+                  : editingResidentId
+                    ? "Simpan Perubahan"
+                    : "Simpan Penghuni"}
+              </button>
+            </div>
+          </form>
+        )}
+
+        <div className="resident-list-heading">
+          <div>
+            <h3>Daftar Penghuni</h3>
+            <p>
+              Menampilkan {filteredResidents.length} dari{" "}
+              {data.residents.length} penghuni.
+            </p>
+          </div>
+        </div>
+
+        {filteredResidents.length === 0 ? (
+          <p className="dashboard-empty">
+            {data.residents.length === 0
+              ? "Belum ada data penghuni asrama."
+              : "Penghuni yang dicari tidak ditemukan."}
+          </p>
+        ) : (
+          <div className="dashboard-table-wrap">
+            <table className="dashboard-table resident-table">
+              <thead>
+                <tr>
+                  <th>Nama Lengkap</th>
+                  <th>NIM</th>
+                  <th>Nomor Kamar</th>
+                  <th>Status</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                {filteredResidents.map((resident) => (
+                  <tr key={resident.id}>
+                    <td>{resident.full_name || "-"}</td>
+                    <td>{resident.nim || "-"}</td>
+                    <td>{resident.room_number || "-"}</td>
+                    <td>
+                      <span className="resident-status">
+                        {resident.status || "aktif"}
+                      </span>
+                    </td>
+                    <td>
+                      <div className="resident-row-actions">
+                        <button
+                          type="button"
+                          className="resident-edit-button"
+                          onClick={() =>
+                            openEditResidentForm(resident)
+                          }
+                          title="Edit penghuni"
+                          disabled={Boolean(actionLoading)}
+                        >
+                          <Edit size={16} />
+                          Edit
+                        </button>
+
+                        <button
+                          type="button"
+                          className="resident-delete-button"
+                          onClick={() => deleteResident(resident)}
+                          title="Hapus penghuni"
+                          disabled={Boolean(actionLoading)}
+                        >
+                          <Trash2 size={16} />
+                          {actionLoading ===
+                          `resident-delete-${resident.id}`
+                            ? "Menghapus..."
+                            : "Hapus"}
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  const sections = {
     announcements: {
       title: "Pengumuman",
       rows: data.announcements,
@@ -533,7 +885,8 @@ export default function Dashboard({ session, profile, onLogout }) {
                 <h2>
                   {active === "registrations"
                     ? "Pendaftaran Mahasiswa"
-                    : sections[active]?.title}
+                    : sections[active]?.title ||
+                      "Data Penghuni Asrama"}
                 </h2>
               </div>
 
@@ -549,11 +902,13 @@ export default function Dashboard({ session, profile, onLogout }) {
 
             {active === "registrations"
               ? renderRegistrations()
-              : sections[active] &&
-                renderTable(
-                  sections[active].rows,
-                  sections[active].columns
-                )}
+              : active === "residents"
+                ? renderResidents()
+                : sections[active] &&
+                  renderTable(
+                    sections[active].rows,
+                    sections[active].columns
+                  )}
           </section>
         )}
 
