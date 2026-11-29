@@ -17,6 +17,7 @@ const navItems = [
   ["Kegiatan", "kegiatan"],
   ["Galeri", "galeri"],
   ["Pengurus", "pengurus"],
+  ["Pendaftaran", "pendaftaran"],
   ["Kontak", "kontak"]
 ];
 
@@ -101,6 +102,19 @@ function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeImage, setActiveImage] = useState(null);
 
+  const [registrationForm, setRegistrationForm] = useState({
+    full_name: "",
+    nim: "",
+    phone: "",
+    faculty: "",
+    origin: "",
+    reason: ""
+  });
+
+  const [registrationLoading, setRegistrationLoading] = useState(false);
+  const [registrationMessage, setRegistrationMessage] = useState("");
+  const [registrationSuccess, setRegistrationSuccess] = useState(false);
+
   const [view, setView] = useState("home");
   const [session, setSession] = useState(null);
   const [profile, setProfile] = useState(null);
@@ -108,6 +122,55 @@ function App() {
   const [profileLoading, setProfileLoading] = useState(false);
 
   const closeMenu = () => setMenuOpen(false);
+
+  // Mengirim pendaftaran mahasiswa ke Supabase
+  async function handleRegistration(e) {
+    e.preventDefault();
+
+    if (registrationLoading) return;
+
+    setRegistrationLoading(true);
+    setRegistrationMessage("");
+    setRegistrationSuccess(false);
+
+    try {
+      const { error } = await supabase
+        .from("registrations")
+        .insert({
+          full_name: registrationForm.full_name.trim(),
+          nim: registrationForm.nim.trim(),
+          phone: registrationForm.phone.trim(),
+          faculty: registrationForm.faculty.trim(),
+          origin: registrationForm.origin.trim(),
+          reason: registrationForm.reason.trim()
+        });
+
+      if (error) throw error;
+
+      setRegistrationSuccess(true);
+      setRegistrationMessage(
+        "Pendaftaran berhasil dikirim! Silakan menunggu verifikasi dari pengurus AMPLJ."
+      );
+
+      setRegistrationForm({
+        full_name: "",
+        nim: "",
+        phone: "",
+        faculty: "",
+        origin: "",
+        reason: ""
+      });
+    } catch (error) {
+      console.error("Pendaftaran gagal:", error);
+
+      setRegistrationSuccess(false);
+      setRegistrationMessage(
+        "Pendaftaran gagal dikirim: " + error.message
+      );
+    } finally {
+      setRegistrationLoading(false);
+    }
+  }
 
   // Memeriksa sesi login Supabase
   useEffect(() => {
@@ -134,28 +197,26 @@ function App() {
     }
 
     const {
-  data: { subscription }
-} = supabase.auth.onAuthStateChange((event, newSession) => {
-  if (!mounted) return;
+      data: { subscription }
+    } = supabase.auth.onAuthStateChange((event, newSession) => {
+      if (!mounted) return;
 
-  // Login ditangani oleh fungsi onLogin di App.jsx
-  // Jangan memproses SIGNED_IN untuk kedua kalinya.
-  if (event === "SIGNED_IN") {
-    return;
-  }
+      if (event === "SIGNED_IN") {
+        return;
+      }
 
-  if (event === "SIGNED_OUT") {
-    setSession(null);
-    setProfile(null);
-    setProfileLoading(false);
-    setView("home");
-    return;
-  }
+      if (event === "SIGNED_OUT") {
+        setSession(null);
+        setProfile(null);
+        setProfileLoading(false);
+        setView("home");
+        return;
+      }
 
-  if (event === "TOKEN_REFRESHED" && newSession) {
-    setSession(newSession);
-  }
-});
+      if (event === "TOKEN_REFRESHED" && newSession) {
+        setSession(newSession);
+      }
+    });
 
     initializeAuth();
 
@@ -178,7 +239,6 @@ function App() {
         return;
       }
 
-      // Profil sudah diperiksa saat login
       if (
         profile &&
         ["admin", "pengurus"].includes(profile.role)
@@ -370,7 +430,7 @@ function App() {
                 Jelajahi Asrama <ArrowRight size={17} />
               </a>
 
-              <a className="button button-outline" href="#kontak">
+              <a className="button button-outline" href="#pendaftaran">
                 Informasi Pendaftaran
               </a>
             </div>
@@ -592,6 +652,181 @@ function App() {
           </div>
         </section>
 
+        {/* FORMULIR PENDAFTARAN MAHASISWA */}
+        <section
+          className="registration-section section-pad"
+          id="pendaftaran"
+        >
+          <div className="container registration-layout">
+            <div className="registration-intro">
+              <SectionHeading
+                eyebrow="PENERIMAAN MAHASISWA"
+                title="Bergabung bersama keluarga AMPLJ."
+                description="Mahasiswa asal Kabupaten Lanny Jaya yang sedang menempuh pendidikan di Jayapura dapat mengisi formulir pendaftaran berikut."
+              />
+
+              <div className="registration-info">
+                <Users size={25} />
+                <div>
+                  <b>Proses pendaftaran</b>
+                  <p>
+                    Isi data dengan benar. Pengurus akan memeriksa
+                    pendaftaran dan menghubungi calon penghuni untuk
+                    proses selanjutnya.
+                  </p>
+                </div>
+              </div>
+
+              <div className="registration-info">
+                <HeartHandshake size={25} />
+                <div>
+                  <b>Verifikasi pengurus</b>
+                  <p>
+                    Pengiriman formulir belum berarti otomatis diterima
+                    sebagai penghuni asrama.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <form
+              className="public-registration-form"
+              onSubmit={handleRegistration}
+            >
+              <div className="form-heading">
+                <span className="eyebrow">FORMULIR CALON PENGHUNI</span>
+                <h3>Data pendaftaran</h3>
+                <p>Lengkapi seluruh kolom di bawah ini.</p>
+              </div>
+
+              <label>
+                Nama Lengkap
+                <input
+                  type="text"
+                  placeholder="Masukkan nama lengkap"
+                  value={registrationForm.full_name}
+                  onChange={(e) =>
+                    setRegistrationForm({
+                      ...registrationForm,
+                      full_name: e.target.value
+                    })
+                  }
+                  required
+                />
+              </label>
+
+              <label>
+                NIM (Nomor Induk Mahasiswa)
+                <input
+                  type="text"
+                  placeholder="Masukkan NIM"
+                  value={registrationForm.nim}
+                  onChange={(e) =>
+                    setRegistrationForm({
+                      ...registrationForm,
+                      nim: e.target.value
+                    })
+                  }
+                  required
+                />
+              </label>
+
+              <label>
+                Nomor WhatsApp Aktif
+                <input
+                  type="tel"
+                  placeholder="Contoh: 08xxxxxxxxxx"
+                  value={registrationForm.phone}
+                  onChange={(e) =>
+                    setRegistrationForm({
+                      ...registrationForm,
+                      phone: e.target.value
+                    })
+                  }
+                  required
+                />
+              </label>
+
+              <label>
+                Fakultas / Perguruan Tinggi
+                <input
+                  type="text"
+                  placeholder="Masukkan fakultas atau perguruan tinggi"
+                  value={registrationForm.faculty}
+                  onChange={(e) =>
+                    setRegistrationForm({
+                      ...registrationForm,
+                      faculty: e.target.value
+                    })
+                  }
+                  required
+                />
+              </label>
+
+              <label>
+                Asal Distrik
+                <input
+                  type="text"
+                  placeholder="Masukkan asal distrik di Lanny Jaya"
+                  value={registrationForm.origin}
+                  onChange={(e) =>
+                    setRegistrationForm({
+                      ...registrationForm,
+                      origin: e.target.value
+                    })
+                  }
+                  required
+                />
+              </label>
+
+              <label>
+                Alasan Ingin Tinggal di Asrama
+                <textarea
+                  rows="4"
+                  placeholder="Tuliskan alasan mendaftar sebagai penghuni asrama"
+                  value={registrationForm.reason}
+                  onChange={(e) =>
+                    setRegistrationForm({
+                      ...registrationForm,
+                      reason: e.target.value
+                    })
+                  }
+                  required
+                />
+              </label>
+
+              {registrationMessage && (
+                <div
+                  className={
+                    registrationSuccess
+                      ? "registration-message success"
+                      : "registration-message error"
+                  }
+                  role="status"
+                >
+                  {registrationMessage}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                className="button button-gold registration-submit"
+                disabled={registrationLoading}
+              >
+                {registrationLoading
+                  ? "Mengirim Pendaftaran..."
+                  : "Kirim Formulir Pendaftaran"}
+                {!registrationLoading && <ArrowRight size={17} />}
+              </button>
+
+              <small className="registration-disclaimer">
+                Pastikan data yang dimasukkan sudah benar sebelum
+                mengirim formulir.
+              </small>
+            </form>
+          </div>
+        </section>
+
         <section className="contact-section section-pad" id="kontak">
           <div className="container contact-grid">
             <div>
@@ -657,12 +892,19 @@ function App() {
               <span className="eyebrow">INFORMASI PENDAFTARAN</span>
               <h3>Ingin menjadi bagian dari keluarga asrama?</h3>
               <p>
-                Silakan hubungi pengurus untuk mengetahui persyaratan,
-                jadwal, dan prosedur pendaftaran terbaru.
+                Silakan isi formulir pendaftaran atau hubungi pengurus
+                untuk mengetahui persyaratan dan prosedur selanjutnya.
               </p>
 
               <a
                 className="button button-gold"
+                href="#pendaftaran"
+              >
+                Isi Formulir Pendaftaran <ArrowUpRight size={17} />
+              </a>
+
+              <a
+                className="button button-outline"
                 href="https://wa.me/6285213647620"
                 target="_blank"
                 rel="noreferrer"
