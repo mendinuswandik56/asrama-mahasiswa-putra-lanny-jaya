@@ -499,3 +499,192 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ==================================
+   PENDAFTARAN MAHASISWA AMPLJ
+================================== */
+
+.dashboard-registration-list {
+  display: grid;
+  gap: 18px;
+  margin-top: 20px;
+}
+
+.registration-card {
+  background: #fff;
+  border: 1px solid #e9e2dc;
+  border-radius: 14px;
+  padding: 20px;
+  box-shadow: 0 4px 15px rgba(53, 16, 24, 0.04);
+}
+
+.registration-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.registration-card-header h3 {
+  margin: 0 0 6px;
+  color: #351018;
+}
+
+.registration-card-header p {
+  margin: 0;
+  color: #777;
+  font-size: 13px;
+}
+
+.registration-status {
+  display: inline-block;
+  padding: 7px 11px;
+  border-radius: 30px;
+  background: #f4ead5;
+  color: #8a641f;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.registration-status.diterima {
+  background: #e0f3e6;
+  color: #247442;
+}
+
+.registration-status.ditolak {
+  background: #fce4e4;
+  color: #a42c2c;
+}
+
+.registration-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  padding: 16px 0;
+  border-top: 1px solid #eee8e3;
+  border-bottom: 1px solid #eee8e3;
+}
+
+.registration-details div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.registration-details small {
+  color: #888;
+  font-size: 12px;
+}
+
+.registration-details strong {
+  color: #351018;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.registration-actions {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 18px;
+}
+
+.registration-room-input {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  flex: 1;
+  max-width: 240px;
+}
+
+.registration-room-input label {
+  color: #555;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.registration-room-input input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #ddd2cb;
+  border-radius: 8px;
+  padding: 11px 12px;
+  font-size: 14px;
+  outline: none;
+}
+
+.registration-room-input input:focus {
+  border-color: #681d2a;
+}
+
+.registration-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.registration-buttons button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: none;
+  border-radius: 8px;
+  padding: 11px 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.registration-buttons button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.registration-approve {
+  background: #246c43;
+  color: white;
+}
+
+.registration-reject {
+  background: #f8e6e6;
+  color: #a42c2c;
+}
+
+.dashboard-error {
+  color: #a42c2c;
+}
+
+.dashboard-success {
+  color: #247442;
+}
+
+@media (max-width: 600px) {
+  .registration-card {
+    padding: 15px;
+  }
+
+  .registration-details {
+    grid-template-columns: 1fr;
+    gap: 13px;
+  }
+
+  .registration-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .registration-room-input {
+    max-width: none;
+  }
+
+  .registration-buttons {
+    width: 100%;
+  }
+
+  .registration-buttons button {
+    flex: 1;
+    padding: 11px 8px;
+  }
+}
