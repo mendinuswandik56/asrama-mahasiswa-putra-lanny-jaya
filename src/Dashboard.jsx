@@ -18,7 +18,9 @@ import {
   Edit,
   Trash2,
   Save,
-  X
+  X,
+  Eye,
+  EyeOff
 } from "lucide-react";
 
 const menus = [
@@ -52,6 +54,12 @@ const emptyResidentForm = {
   room_number: ""
 };
 
+const emptyAnnouncementForm = {
+  title: "",
+  content: "",
+  is_published: false
+};
+
 export default function Dashboard({ session, profile, onLogout }) {
   const [active, setActive] = useState("overview");
   const [data, setData] = useState(emptyData);
@@ -61,11 +69,19 @@ export default function Dashboard({ session, profile, onLogout }) {
   const [roomDrafts, setRoomDrafts] = useState({});
   const [actionLoading, setActionLoading] = useState("");
 
-  // State khusus pengelolaan penghuni.
+  // State Data Penghuni.
   const [showResidentForm, setShowResidentForm] = useState(false);
   const [editingResidentId, setEditingResidentId] = useState(null);
   const [residentForm, setResidentForm] = useState(emptyResidentForm);
   const [residentSearch, setResidentSearch] = useState("");
+
+  // State Pengumuman.
+  const [showAnnouncementForm, setShowAnnouncementForm] = useState(false);
+  const [editingAnnouncementId, setEditingAnnouncementId] = useState(null);
+  const [announcementForm, setAnnouncementForm] = useState(
+    emptyAnnouncementForm
+  );
+  const [announcementSearch, setAnnouncementSearch] = useState("");
 
   async function loadData() {
     setLoading(true);
@@ -86,10 +102,7 @@ export default function Dashboard({ session, profile, onLogout }) {
 
         if (result.error) {
           errors.push(table);
-          console.error(
-            `Gagal mengambil data ${table}:`,
-            result.error
-          );
+          console.error(`Gagal mengambil data ${table}:`, result.error);
         } else {
           nextData[table] = result.data || [];
         }
@@ -106,9 +119,7 @@ export default function Dashboard({ session, profile, onLogout }) {
       }
     } catch (error) {
       console.error("Kesalahan Dashboard:", error);
-      setErrorMessage(
-        "Terjadi kesalahan saat mengambil data."
-      );
+      setErrorMessage("Terjadi kesalahan saat mengambil data.");
     } finally {
       setLoading(false);
     }
@@ -118,7 +129,10 @@ export default function Dashboard({ session, profile, onLogout }) {
     loadData();
   }, []);
 
-  // Membuka form tambah penghuni.
+  // ================================
+  // DATA PENGHUNI
+  // ================================
+
   function openAddResidentForm() {
     setEditingResidentId(null);
     setResidentForm(emptyResidentForm);
@@ -127,7 +141,6 @@ export default function Dashboard({ session, profile, onLogout }) {
     setNotice("");
   }
 
-  // Membuka form edit penghuni.
   function openEditResidentForm(resident) {
     setEditingResidentId(resident.id);
     setResidentForm({
@@ -139,20 +152,15 @@ export default function Dashboard({ session, profile, onLogout }) {
     setErrorMessage("");
     setNotice("");
 
-    window.scrollTo({
-      top: 0,
-      behavior: "smooth"
-    });
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  // Menutup form penghuni.
   function closeResidentForm() {
     setShowResidentForm(false);
     setEditingResidentId(null);
     setResidentForm(emptyResidentForm);
   }
 
-  // Menyimpan penghuni baru atau perubahan data penghuni.
   async function saveResident(event) {
     event.preventDefault();
 
@@ -172,7 +180,7 @@ export default function Dashboard({ session, profile, onLogout }) {
     try {
       const residentData = {
         full_name: fullName,
-        nim: nim,
+        nim,
         room_number: roomNumber
       };
 
@@ -183,7 +191,6 @@ export default function Dashboard({ session, profile, onLogout }) {
           .eq("id", editingResidentId);
 
         if (error) throw error;
-
         setNotice("Data penghuni berhasil diperbarui.");
       } else {
         const { error } = await supabase
@@ -194,13 +201,11 @@ export default function Dashboard({ session, profile, onLogout }) {
           });
 
         if (error) throw error;
-
         setNotice("Penghuni baru berhasil ditambahkan.");
       }
 
       closeResidentForm();
       await loadData();
-
     } catch (error) {
       console.error("Gagal menyimpan penghuni:", error);
       setErrorMessage(
@@ -212,7 +217,6 @@ export default function Dashboard({ session, profile, onLogout }) {
     }
   }
 
-  // Menghapus data penghuni.
   async function deleteResident(resident) {
     const confirmed = window.confirm(
       `Apakah Anda yakin ingin menghapus data ${resident.full_name}? Tindakan ini tidak dapat dibatalkan.`
@@ -232,12 +236,8 @@ export default function Dashboard({ session, profile, onLogout }) {
 
       if (error) throw error;
 
-      setNotice(
-        `Data penghuni ${resident.full_name} berhasil dihapus.`
-      );
-
       await loadData();
-
+      setNotice(`Data penghuni ${resident.full_name} berhasil dihapus.`);
     } catch (error) {
       console.error("Gagal menghapus penghuni:", error);
       setErrorMessage(
@@ -249,8 +249,164 @@ export default function Dashboard({ session, profile, onLogout }) {
     }
   }
 
-  // Menyetujui pendaftaran dan memasukkan mahasiswa
-  // ke dalam tabel residents.
+  // ================================
+  // PENGELOLAAN PENGUMUMAN
+  // ================================
+
+  function openAddAnnouncementForm() {
+    setEditingAnnouncementId(null);
+    setAnnouncementForm(emptyAnnouncementForm);
+    setShowAnnouncementForm(true);
+    setErrorMessage("");
+    setNotice("");
+  }
+
+  function openEditAnnouncementForm(announcement) {
+    setEditingAnnouncementId(announcement.id);
+    setAnnouncementForm({
+      title: announcement.title || "",
+      content: announcement.content || "",
+      is_published: Boolean(announcement.is_published)
+    });
+    setShowAnnouncementForm(true);
+    setErrorMessage("");
+    setNotice("");
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function closeAnnouncementForm() {
+    setShowAnnouncementForm(false);
+    setEditingAnnouncementId(null);
+    setAnnouncementForm(emptyAnnouncementForm);
+  }
+
+  async function saveAnnouncement(event) {
+    event.preventDefault();
+
+    const title = announcementForm.title.trim();
+    const content = announcementForm.content.trim();
+
+    if (!title || !content) {
+      setErrorMessage("Judul dan isi pengumuman wajib diisi.");
+      return;
+    }
+
+    setActionLoading("announcement-save");
+    setErrorMessage("");
+    setNotice("");
+
+    try {
+      const announcementData = {
+        title,
+        content,
+        is_published: announcementForm.is_published
+      };
+
+      if (editingAnnouncementId) {
+        const { error } = await supabase
+          .from("announcements")
+          .update(announcementData)
+          .eq("id", editingAnnouncementId);
+
+        if (error) throw error;
+
+        setNotice("Pengumuman berhasil diperbarui.");
+      } else {
+        const { error } = await supabase
+          .from("announcements")
+          .insert({
+            ...announcementData,
+            created_by: session?.user?.id || null
+          });
+
+        if (error) throw error;
+
+        setNotice("Pengumuman baru berhasil ditambahkan.");
+      }
+
+      closeAnnouncementForm();
+      await loadData();
+    } catch (error) {
+      console.error("Gagal menyimpan pengumuman:", error);
+      setErrorMessage(
+        "Gagal menyimpan pengumuman: " +
+        (error.message || "Terjadi kesalahan.")
+      );
+    } finally {
+      setActionLoading("");
+    }
+  }
+
+  async function toggleAnnouncement(announcement) {
+    const nextStatus = !announcement.is_published;
+
+    setActionLoading(`announcement-toggle-${announcement.id}`);
+    setErrorMessage("");
+    setNotice("");
+
+    try {
+      const { error } = await supabase
+        .from("announcements")
+        .update({ is_published: nextStatus })
+        .eq("id", announcement.id);
+
+      if (error) throw error;
+
+      await loadData();
+
+      setNotice(
+        nextStatus
+          ? "Pengumuman berhasil diterbitkan."
+          : "Pengumuman berhasil disembunyikan."
+      );
+    } catch (error) {
+      console.error("Gagal mengubah status pengumuman:", error);
+      setErrorMessage(
+        "Gagal mengubah status pengumuman: " +
+        (error.message || "Terjadi kesalahan.")
+      );
+    } finally {
+      setActionLoading("");
+    }
+  }
+
+  async function deleteAnnouncement(announcement) {
+    const confirmed = window.confirm(
+      `Hapus pengumuman "${announcement.title}"? Tindakan ini tidak dapat dibatalkan.`
+    );
+
+    if (!confirmed) return;
+
+    setActionLoading(`announcement-delete-${announcement.id}`);
+    setErrorMessage("");
+    setNotice("");
+
+    try {
+      const { error } = await supabase
+        .from("announcements")
+        .delete()
+        .eq("id", announcement.id);
+
+      if (error) throw error;
+
+      await loadData();
+      setNotice("Pengumuman berhasil dihapus.");
+    } catch (error) {
+      console.error("Gagal menghapus pengumuman:", error);
+      setErrorMessage(
+        "Gagal menghapus pengumuman: " +
+        (error.message || "Terjadi kesalahan.")
+      );
+    } finally {
+      setActionLoading("");
+    }
+  }
+
+  // ================================
+  // PENDAFTARAN MAHASISWA
+  // ================================
+
   async function approveRegistration(registration) {
     const roomNumber = roomDrafts[registration.id]?.trim();
 
@@ -312,7 +468,6 @@ export default function Dashboard({ session, profile, onLogout }) {
       setNotice(
         `Pendaftaran ${registration.full_name} berhasil diterima dan dimasukkan ke Data Penghuni.`
       );
-
     } catch (error) {
       console.error("Gagal menyetujui pendaftaran:", error);
       setErrorMessage(
@@ -324,7 +479,6 @@ export default function Dashboard({ session, profile, onLogout }) {
     }
   }
 
-  // Menolak pendaftaran mahasiswa.
   async function rejectRegistration(registration) {
     const confirmed = window.confirm(
       `Apakah Anda yakin ingin menolak pendaftaran ${registration.full_name}?`
@@ -345,11 +499,7 @@ export default function Dashboard({ session, profile, onLogout }) {
       if (error) throw error;
 
       await loadData();
-
-      setNotice(
-        `Pendaftaran ${registration.full_name} berhasil ditolak.`
-      );
-
+      setNotice(`Pendaftaran ${registration.full_name} berhasil ditolak.`);
     } catch (error) {
       console.error("Gagal menolak pendaftaran:", error);
       setErrorMessage(
@@ -361,14 +511,13 @@ export default function Dashboard({ session, profile, onLogout }) {
     }
   }
 
-  // Tampilan tabel umum.
+  // ================================
+  // TAMPILAN TABEL UMUM
+  // ================================
+
   function renderTable(rows, columns) {
     if (!rows.length) {
-      return (
-        <p className="dashboard-empty">
-          Belum ada data.
-        </p>
-      );
+      return <p className="dashboard-empty">Belum ada data.</p>;
     }
 
     return (
@@ -381,7 +530,6 @@ export default function Dashboard({ session, profile, onLogout }) {
               ))}
             </tr>
           </thead>
-
           <tbody>
             {rows.map((row, index) => (
               <tr key={row.id || index}>
@@ -400,7 +548,10 @@ export default function Dashboard({ session, profile, onLogout }) {
     );
   }
 
-  // Tampilan khusus menu pendaftaran.
+  // ================================
+  // TAMPILAN PENDAFTARAN
+  // ================================
+
   function renderRegistrations() {
     const rows = data.registrations;
 
@@ -423,19 +574,14 @@ export default function Dashboard({ session, profile, onLogout }) {
           const isBusy = actionLoading === registration.id;
 
           return (
-            <article
-              className="registration-card"
-              key={registration.id}
-            >
+            <article className="registration-card" key={registration.id}>
               <div className="registration-card-header">
                 <div>
                   <h3>{registration.full_name}</h3>
                   <p>NIM: {registration.nim || "-"}</p>
                 </div>
 
-                <span
-                  className={`registration-status ${status}`}
-                >
+                <span className={`registration-status ${status}`}>
                   {status.toUpperCase()}
                 </span>
               </div>
@@ -445,17 +591,14 @@ export default function Dashboard({ session, profile, onLogout }) {
                   <small>Nomor Telepon</small>
                   <strong>{registration.phone || "-"}</strong>
                 </div>
-
                 <div>
                   <small>Fakultas</small>
                   <strong>{registration.faculty || "-"}</strong>
                 </div>
-
                 <div>
                   <small>Asal Daerah</small>
                   <strong>{registration.origin || "-"}</strong>
                 </div>
-
                 <div>
                   <small>Alasan Mendaftar</small>
                   <strong>{registration.reason || "-"}</strong>
@@ -466,7 +609,6 @@ export default function Dashboard({ session, profile, onLogout }) {
                 <div className="registration-actions">
                   <div className="registration-room-input">
                     <label>Nomor Kamar</label>
-
                     <input
                       type="text"
                       placeholder="Contoh: A-01"
@@ -485,9 +627,7 @@ export default function Dashboard({ session, profile, onLogout }) {
                     <button
                       type="button"
                       className="registration-approve"
-                      onClick={() =>
-                        approveRegistration(registration)
-                      }
+                      onClick={() => approveRegistration(registration)}
                       disabled={isBusy}
                     >
                       <CheckCircle size={16} />
@@ -497,9 +637,7 @@ export default function Dashboard({ session, profile, onLogout }) {
                     <button
                       type="button"
                       className="registration-reject"
-                      onClick={() =>
-                        rejectRegistration(registration)
-                      }
+                      onClick={() => rejectRegistration(registration)}
                       disabled={isBusy}
                     >
                       <XCircle size={16} />
@@ -515,7 +653,10 @@ export default function Dashboard({ session, profile, onLogout }) {
     );
   }
 
-  // Tampilan khusus pengelolaan data penghuni.
+  // ================================
+  // TAMPILAN DATA PENGHUNI
+  // ================================
+
   function renderResidents() {
     const search = residentSearch.trim().toLowerCase();
 
@@ -533,7 +674,6 @@ export default function Dashboard({ session, profile, onLogout }) {
 
     return (
       <div className="resident-management">
-
         <div className="resident-toolbar">
           <div className="resident-search">
             <Search size={18} />
@@ -556,17 +696,13 @@ export default function Dashboard({ session, profile, onLogout }) {
         </div>
 
         {showResidentForm && (
-          <form
-            className="resident-form"
-            onSubmit={saveResident}
-          >
+          <form className="resident-form" onSubmit={saveResident}>
             <div className="resident-form-heading">
               <h3>
                 {editingResidentId
                   ? "Edit Data Penghuni"
                   : "Tambah Penghuni Baru"}
               </h3>
-
               <button
                 type="button"
                 className="resident-close-button"
@@ -636,7 +772,6 @@ export default function Dashboard({ session, profile, onLogout }) {
               >
                 Batal
               </button>
-
               <button
                 type="submit"
                 className="resident-save-button"
@@ -681,7 +816,6 @@ export default function Dashboard({ session, profile, onLogout }) {
                   <th>Aksi</th>
                 </tr>
               </thead>
-
               <tbody>
                 {filteredResidents.map((resident) => (
                   <tr key={resident.id}>
@@ -698,21 +832,16 @@ export default function Dashboard({ session, profile, onLogout }) {
                         <button
                           type="button"
                           className="resident-edit-button"
-                          onClick={() =>
-                            openEditResidentForm(resident)
-                          }
-                          title="Edit penghuni"
+                          onClick={() => openEditResidentForm(resident)}
                           disabled={Boolean(actionLoading)}
                         >
                           <Edit size={16} />
                           Edit
                         </button>
-
                         <button
                           type="button"
                           className="resident-delete-button"
                           onClick={() => deleteResident(resident)}
-                          title="Hapus penghuni"
                           disabled={Boolean(actionLoading)}
                         >
                           <Trash2 size={16} />
@@ -733,17 +862,260 @@ export default function Dashboard({ session, profile, onLogout }) {
     );
   }
 
-  const sections = {
-    announcements: {
-      title: "Pengumuman",
-      rows: data.announcements,
-      columns: [
-        { key: "title", label: "Judul" },
-        { key: "is_published", label: "Dipublikasikan" },
-        { key: "created_at", label: "Tanggal" }
-      ]
-    },
+  // ================================
+  // TAMPILAN PENGELOLAAN PENGUMUMAN
+  // ================================
 
+  function renderAnnouncements() {
+    const search = announcementSearch.trim().toLowerCase();
+
+    const filteredAnnouncements = data.announcements.filter(
+      (announcement) =>
+        (announcement.title || "").toLowerCase().includes(search) ||
+        (announcement.content || "").toLowerCase().includes(search)
+    );
+
+    return (
+      <div className="announcement-management">
+        <div className="announcement-toolbar">
+          <div className="announcement-search">
+            <Search size={18} />
+            <input
+              type="search"
+              placeholder="Cari judul atau isi pengumuman..."
+              value={announcementSearch}
+              onChange={(e) => setAnnouncementSearch(e.target.value)}
+            />
+          </div>
+
+          <button
+            type="button"
+            className="announcement-add-button"
+            onClick={openAddAnnouncementForm}
+          >
+            <Plus size={17} />
+            Buat Pengumuman
+          </button>
+        </div>
+
+        {showAnnouncementForm && (
+          <form
+            className="announcement-form"
+            onSubmit={saveAnnouncement}
+          >
+            <div className="announcement-form-heading">
+              <h3>
+                {editingAnnouncementId
+                  ? "Edit Pengumuman"
+                  : "Buat Pengumuman Baru"}
+              </h3>
+
+              <button
+                type="button"
+                className="announcement-close-button"
+                onClick={closeAnnouncementForm}
+                aria-label="Tutup form"
+              >
+                <X size={19} />
+              </button>
+            </div>
+
+            <div className="announcement-form-fields">
+              <div>
+                <label>Judul Pengumuman</label>
+                <input
+                  type="text"
+                  placeholder="Masukkan judul pengumuman"
+                  value={announcementForm.title}
+                  onChange={(e) =>
+                    setAnnouncementForm((previous) => ({
+                      ...previous,
+                      title: e.target.value
+                    }))
+                  }
+                  required
+                />
+              </div>
+
+              <div>
+                <label>Isi Pengumuman</label>
+                <textarea
+                  rows="6"
+                  placeholder="Tuliskan isi pengumuman di sini..."
+                  value={announcementForm.content}
+                  onChange={(e) =>
+                    setAnnouncementForm((previous) => ({
+                      ...previous,
+                      content: e.target.value
+                    }))
+                  }
+                  required
+                />
+              </div>
+
+              <label className="announcement-publish-option">
+                <input
+                  type="checkbox"
+                  checked={announcementForm.is_published}
+                  onChange={(e) =>
+                    setAnnouncementForm((previous) => ({
+                      ...previous,
+                      is_published: e.target.checked
+                    }))
+                  }
+                />
+                Terbitkan langsung di halaman utama website
+              </label>
+            </div>
+
+            <div className="announcement-form-actions">
+              <button
+                type="button"
+                className="announcement-cancel-button"
+                onClick={closeAnnouncementForm}
+                disabled={actionLoading === "announcement-save"}
+              >
+                Batal
+              </button>
+
+              <button
+                type="submit"
+                className="announcement-save-button"
+                disabled={actionLoading === "announcement-save"}
+              >
+                <Save size={16} />
+                {actionLoading === "announcement-save"
+                  ? "Menyimpan..."
+                  : editingAnnouncementId
+                    ? "Simpan Perubahan"
+                    : "Simpan Pengumuman"}
+              </button>
+            </div>
+          </form>
+        )}
+
+        <div className="announcement-list-heading">
+          <div>
+            <h3>Daftar Pengumuman</h3>
+            <p>
+              Menampilkan {filteredAnnouncements.length} dari{" "}
+              {data.announcements.length} pengumuman.
+            </p>
+          </div>
+        </div>
+
+        {filteredAnnouncements.length === 0 ? (
+          <p className="dashboard-empty">
+            {data.announcements.length === 0
+              ? "Belum ada pengumuman."
+              : "Pengumuman yang dicari tidak ditemukan."}
+          </p>
+        ) : (
+          <div className="announcement-list">
+            {filteredAnnouncements.map((announcement) => {
+              const isBusy =
+                actionLoading ===
+                  `announcement-toggle-${announcement.id}` ||
+                actionLoading ===
+                  `announcement-delete-${announcement.id}`;
+
+              return (
+                <article
+                  className="announcement-card"
+                  key={announcement.id}
+                >
+                  <div className="announcement-card-top">
+                    <div>
+                      <h3>{announcement.title}</h3>
+                      <small>
+                        {announcement.created_at
+                          ? new Date(
+                              announcement.created_at
+                            ).toLocaleDateString("id-ID", {
+                              day: "numeric",
+                              month: "long",
+                              year: "numeric"
+                            })
+                          : "Tanggal tidak tersedia"}
+                      </small>
+                    </div>
+
+                    <span
+                      className={
+                        announcement.is_published
+                          ? "announcement-status published"
+                          : "announcement-status draft"
+                      }
+                    >
+                      {announcement.is_published
+                        ? "DITERBITKAN"
+                        : "DRAF"}
+                    </span>
+                  </div>
+
+                  <p className="announcement-card-content">
+                    {announcement.content}
+                  </p>
+
+                  <div className="announcement-card-actions">
+                    <button
+                      type="button"
+                      className="announcement-edit-button"
+                      onClick={() =>
+                        openEditAnnouncementForm(announcement)
+                      }
+                      disabled={Boolean(actionLoading)}
+                    >
+                      <Edit size={15} />
+                      Edit
+                    </button>
+
+                    <button
+                      type="button"
+                      className="announcement-toggle-button"
+                      onClick={() =>
+                        toggleAnnouncement(announcement)
+                      }
+                      disabled={isBusy || Boolean(actionLoading)}
+                    >
+                      {announcement.is_published ? (
+                        <>
+                          <EyeOff size={15} />
+                          Sembunyikan
+                        </>
+                      ) : (
+                        <>
+                          <Eye size={15} />
+                          Terbitkan
+                        </>
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      className="announcement-delete-button"
+                      onClick={() =>
+                        deleteAnnouncement(announcement)
+                      }
+                      disabled={isBusy || Boolean(actionLoading)}
+                    >
+                      <Trash2 size={15} />
+                      {actionLoading ===
+                      `announcement-delete-${announcement.id}`
+                        ? "Menghapus..."
+                        : "Hapus"}
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  const sections = {
     activities: {
       title: "Kegiatan Asrama",
       rows: data.activities,
@@ -768,7 +1140,6 @@ export default function Dashboard({ session, profile, onLogout }) {
 
   return (
     <div className="dashboard-page">
-
       <aside className="dashboard-sidebar">
         <div className="dashboard-brand">
           <img src="/logo-amplj.png" alt="Logo AMPLJ" />
@@ -778,9 +1149,7 @@ export default function Dashboard({ session, profile, onLogout }) {
           </div>
         </div>
 
-        <p className="dashboard-menu-title">
-          MENU UTAMA
-        </p>
+        <p className="dashboard-menu-title">MENU UTAMA</p>
 
         {menus.map((menu) => {
           const Icon = menu.icon;
@@ -811,7 +1180,6 @@ export default function Dashboard({ session, profile, onLogout }) {
       </aside>
 
       <main className="dashboard-main">
-
         <header className="dashboard-header">
           <div>
             <span className="dashboard-eyebrow">
@@ -835,8 +1203,7 @@ export default function Dashboard({ session, profile, onLogout }) {
             <div className="dashboard-welcome">
               <div>
                 <h2>
-                  Selamat datang,{" "}
-                  {profile?.full_name || "Pengurus"}!
+                  Selamat datang, {profile?.full_name || "Pengurus"}!
                 </h2>
                 <p>
                   Kelola informasi dan administrasi asrama melalui panel ini.
@@ -865,9 +1232,7 @@ export default function Dashboard({ session, profile, onLogout }) {
                     onClick={() => setActive(menu.id)}
                   >
                     <Icon size={22} />
-                    <strong>
-                      {data[menu.id]?.length || 0}
-                    </strong>
+                    <strong>{data[menu.id]?.length || 0}</strong>
                     <span>{menu.label}</span>
                   </button>
                 );
@@ -885,8 +1250,11 @@ export default function Dashboard({ session, profile, onLogout }) {
                 <h2>
                   {active === "registrations"
                     ? "Pendaftaran Mahasiswa"
-                    : sections[active]?.title ||
-                      "Data Penghuni Asrama"}
+                    : active === "residents"
+                      ? "Data Penghuni Asrama"
+                      : active === "announcements"
+                        ? "Pengumuman"
+                        : sections[active]?.title}
                 </h2>
               </div>
 
@@ -904,18 +1272,18 @@ export default function Dashboard({ session, profile, onLogout }) {
               ? renderRegistrations()
               : active === "residents"
                 ? renderResidents()
-                : sections[active] &&
-                  renderTable(
-                    sections[active].rows,
-                    sections[active].columns
-                  )}
+                : active === "announcements"
+                  ? renderAnnouncements()
+                  : sections[active] &&
+                    renderTable(
+                      sections[active].rows,
+                      sections[active].columns
+                    )}
           </section>
         )}
 
         {loading && (
-          <p className="dashboard-message">
-            Memuat data...
-          </p>
+          <p className="dashboard-message">Memuat data...</p>
         )}
 
         {errorMessage && (
@@ -934,7 +1302,6 @@ export default function Dashboard({ session, profile, onLogout }) {
           <Home size={15} />
           AMPLJ © 2026 - Dashboard Pengurus
         </footer>
-
       </main>
     </div>
   );
