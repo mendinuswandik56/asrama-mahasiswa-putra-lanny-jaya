@@ -858,3 +858,258 @@
     font-size: 25px;
   }
 }
+
+/* =================================
+   KELOLA DATA PENGHUNI
+================================= */
+
+.resident-management {
+  width: 100%;
+}
+
+.resident-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  margin: 22px 0;
+}
+
+.resident-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  max-width: 420px;
+  padding: 0 14px;
+  min-height: 46px;
+  border: 1px solid #e4ded8;
+  border-radius: 10px;
+  background: #fff;
+  color: #777;
+}
+
+.resident-search input {
+  width: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  color: #333;
+}
+
+.resident-add-button,
+.resident-save-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: none;
+  border-radius: 9px;
+  padding: 12px 17px;
+  background: #681d2a;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.resident-add-button:hover,
+.resident-save-button:hover {
+  background: #351018;
+}
+
+.resident-form {
+  padding: 22px;
+  margin-bottom: 26px;
+  border: 1px solid #e8e0d8;
+  border-radius: 13px;
+  background: #fff;
+  box-shadow: 0 5px 20px rgba(0, 0, 0, 0.04);
+}
+
+.resident-form-heading,
+.resident-form-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.resident-form-heading {
+  margin-bottom: 20px;
+}
+
+.resident-form-heading h3,
+.resident-list-heading h3 {
+  margin: 0;
+  color: #351018;
+}
+
+.resident-close-button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 8px;
+  background: #f4f0e8;
+  color: #681d2a;
+  cursor: pointer;
+}
+
+.resident-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 17px;
+}
+
+.resident-form-grid > div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.resident-form-grid label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #51464a;
+}
+
+.resident-form-grid input {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #e2d9d4;
+  border-radius: 8px;
+  outline: none;
+  font: inherit;
+  background: #fff;
+}
+
+.resident-form-grid input:focus,
+.resident-search:focus-within {
+  border-color: #681d2a;
+}
+
+.resident-form-actions {
+  justify-content: flex-end;
+  margin-top: 22px;
+}
+
+.resident-cancel-button {
+  padding: 11px 17px;
+  border: 1px solid #ddd3ce;
+  border-radius: 8px;
+  background: #fff;
+  color: #51464a;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.resident-save-button:disabled,
+.resident-cancel-button:disabled,
+.resident-row-actions button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.resident-list-heading {
+  margin: 24px 0 14px;
+}
+
+.resident-list-heading p {
+  margin: 5px 0 0;
+  color: #81777a;
+  font-size: 13px;
+}
+
+.resident-status {
+  display: inline-block;
+  padding: 5px 10px;
+  border-radius: 20px;
+  background: #e8f5eb;
+  color: #28713c;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.resident-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.resident-edit-button,
+.resident-delete-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.resident-edit-button {
+  background: #f4f0e8;
+  color: #681d2a;
+}
+
+.resident-delete-button {
+  background: #fff0ef;
+  color: #b42318;
+}
+
+.resident-edit-button:hover {
+  background: #e9dfd2;
+}
+
+.resident-delete-button:hover {
+  background: #ffe0dc;
+}
+
+@media (max-width: 700px) {
+  .resident-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .resident-search {
+    max-width: none;
+    box-sizing: border-box;
+  }
+
+  .resident-add-button {
+    width: 100%;
+  }
+
+  .resident-form {
+    padding: 16px;
+  }
+
+  .resident-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .resident-form-actions {
+    flex-direction: column-reverse;
+  }
+
+  .resident-form-actions button {
+    width: 100%;
+  }
+
+  .resident-table {
+    min-width: 650px;
+  }
+
+  .resident-row-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
