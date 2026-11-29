@@ -1,3 +1,4 @@
+
 import React, { useEffect, useState } from "react";
 import { supabase } from "./supabase.js";
 import {
@@ -9,7 +10,9 @@ import {
   MessageSquare,
   LogOut,
   Home,
-  RefreshCw
+  RefreshCw,
+  CheckCircle,
+  XCircle
 } from "lucide-react";
 
 const menus = [
@@ -42,6 +45,9 @@ export default function Dashboard({ session, profile, onLogout }) {
   const [data, setData] = useState(emptyData);
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const [notice, setNotice] = useState("");
+  const [roomDrafts, setRoomDrafts] = useState({});
+  const [actionLoading, setActionLoading] = useState("");
 
   async function loadData() {
     setLoading(true);
@@ -83,7 +89,7 @@ export default function Dashboard({ session, profile, onLogout }) {
     } catch (error) {
       console.error("Kesalahan Dashboard:", error);
       setErrorMessage(
-        "Terjadi kesalahan saat mengambil data. Silakan coba lagi."
+        "Terjadi kesalahan saat mengambil data."
       );
     } finally {
       setLoading(false);
@@ -93,6 +99,121 @@ export default function Dashboard({ session, profile, onLogout }) {
   useEffect(() => {
     loadData();
   }, []);
+
+  // Menyetujui pendaftaran dan memasukkan mahasiswa
+  // ke dalam tabel residents.
+  async function approveRegistration(registration) {
+    const roomNumber = roomDrafts[registration.id]?.trim();
+
+    if (!roomNumber) {
+      setErrorMessage(
+        "Masukkan nomor kamar sebelum menyetujui pendaftaran."
+      );
+      return;
+    }
+
+    const confirmed = window.confirm(
+      `Setujui pendaftaran ${registration.full_name} dan tempatkan di kamar ${roomNumber}?`
+    );
+
+    if (!confirmed) return;
+
+    setActionLoading(registration.id);
+    setErrorMessage("");
+    setNotice("");
+
+    try {
+      // Periksa apakah mahasiswa sudah masuk Data Penghuni.
+      const { data: existingResident, error: checkError } =
+        await supabase
+          .from("residents")
+          .select("registration_id")
+          .eq("registration_id", registration.id)
+          .limit(1);
+
+      if (checkError) throw checkError;
+
+      // Jika belum ada, masukkan ke Data Penghuni.
+      if (!existingResident || existingResident.length === 0) {
+        const { error: insertError } = await supabase
+          .from("residents")
+          .insert({
+            registration_id: registration.id,
+            full_name: registration.full_name,
+            nim: registration.nim,
+            room_number: roomNumber,
+            status: "aktif"
+          });
+
+        if (insertError) throw insertError;
+      }
+
+      // Perbarui status pendaftaran.
+      const { error: updateError } = await supabase
+        .from("registrations")
+        .update({ status: "diterima" })
+        .eq("id", registration.id);
+
+      if (updateError) throw updateError;
+
+      setNotice(
+        `Pendaftaran ${registration.full_name} berhasil diterima dan dimasukkan ke Data Penghuni.`
+      );
+
+      setRoomDrafts((previous) => ({
+        ...previous,
+        [registration.id]: ""
+      }));
+
+      await loadData();
+
+    } catch (error) {
+      console.error("Gagal menyetujui pendaftaran:", error);
+      setErrorMessage(
+        "Gagal menyetujui pendaftaran: " +
+        (error.message || "Terjadi kesalahan.")
+      );
+    } finally {
+      setActionLoading("");
+    }
+  }
+
+  // Menolak pendaftaran mahasiswa.
+  async function rejectRegistration(registration) {
+    const confirmed = window.confirm(
+      `Apakah Anda yakin ingin menolak pendaftaran ${registration.full_name}?`
+    );
+
+    if (!confirmed) return;
+
+    setActionLoading(registration.id);
+    setErrorMessage("");
+    setNotice("");
+
+    try {
+      const { error } = await supabase
+        .from("registrations")
+        .update({ status: "ditolak" })
+        .eq("id", registration.id);
+
+      if (error) throw error;
+
+      setNotice(
+        `Pendaftaran ${registration.full_name} berhasil ditolak.`
+      );
+
+      await loadData();
+
+    } catch (error) {
+      console.error("Gagal menolak pendaftaran:", error);
+      setErrorMessage(
+        "Gagal menolak pendaftaran: " +
+        (error.message || "Terjadi kesalahan.")
+      );
+    } finally {
+      setActionLoading("");
+    }
+  }
 
   function renderTable(rows, columns) {
     if (!rows.length) {
@@ -132,19 +253,124 @@ export default function Dashboard({ session, profile, onLogout }) {
     );
   }
 
-  const sections = {
-    registrations: {
-      title: "Pendaftaran Mahasiswa",
-      rows: data.registrations,
-      columns: [
-        { key: "full_name", label: "Nama" },
-        { key: "nim", label: "NIM" },
-        { key: "phone", label: "Telepon" },
-        { key: "faculty", label: "Fakultas" },
-        { key: "status", label: "Status" }
-      ]
-    },
+  // Tampilan khusus menu pendaftaran.
+  function renderRegistrations() {
+    const rows = data.registrations;
 
+    if (!rows.length) {
+      return (
+        <p className="dashboard-empty">
+          Belum ada mahasiswa yang mendaftar.
+        </p>
+      );
+    }
+
+    return (
+      <div className="dashboard-registration-list">
+        {rows.map((registration) => {
+          const status = (
+            registration.status || "menunggu"
+          ).toLowerCase();
+
+          const isWaiting = status === "menunggu";
+          const isBusy = actionLoading === registration.id;
+
+          return (
+            <article
+              className="registration-card"
+              key={registration.id}
+            >
+              <div className="registration-card-header">
+                <div>
+                  <h3>{registration.full_name}</h3>
+                  <p>NIM: {registration.nim || "-"}</p>
+                </div>
+
+                <span
+                  className={`registration-status ${status}`}
+                >
+                  {status.toUpperCase()}
+                </span>
+              </div>
+
+              <div className="registration-details">
+                <div>
+                  <small>Nomor Telepon</small>
+                  <strong>{registration.phone || "-"}</strong>
+                </div>
+
+                <div>
+                  <small>Fakultas</small>
+                  <strong>{registration.faculty || "-"}</strong>
+                </div>
+
+                <div>
+                  <small>Asal Daerah</small>
+                  <strong>{registration.origin || "-"}</strong>
+                </div>
+
+                <div>
+                  <small>Alasan Mendaftar</small>
+                  <strong>{registration.reason || "-"}</strong>
+                </div>
+              </div>
+
+              {isWaiting && (
+                <div className="registration-actions">
+                  <div className="registration-room-input">
+                    <label>
+                      Nomor Kamar
+                    </label>
+
+                    <input
+                      type="text"
+                      placeholder="Contoh: A-01"
+                      value={roomDrafts[registration.id] || ""}
+                      onChange={(e) =>
+                        setRoomDrafts((previous) => ({
+                          ...previous,
+                          [registration.id]: e.target.value
+                        }))
+                      }
+                      disabled={isBusy}
+                    />
+                  </div>
+
+                  <div className="registration-buttons">
+                    <button
+                      type="button"
+                      className="registration-approve"
+                      onClick={() =>
+                        approveRegistration(registration)
+                      }
+                      disabled={isBusy}
+                    >
+                      <CheckCircle size={16} />
+                      {isBusy ? "Memproses..." : "Terima"}
+                    </button>
+
+                    <button
+                      type="button"
+                      className="registration-reject"
+                      onClick={() =>
+                        rejectRegistration(registration)
+                      }
+                      disabled={isBusy}
+                    >
+                      <XCircle size={16} />
+                      Tolak
+                    </button>
+                  </div>
+                </div>
+              )}
+            </article>
+          );
+        })}
+      </div>
+    );
+  }
+
+  const sections = {
     residents: {
       title: "Data Penghuni Asrama",
       rows: data.residents,
@@ -244,11 +470,11 @@ export default function Dashboard({ session, profile, onLogout }) {
 
           <div className="dashboard-user">
             <strong>
-              {profile?.full_name || session?.user?.email || "Pengurus"}
+              {profile?.full_name ||
+                session?.user?.email ||
+                "Pengurus"}
             </strong>
-            <small>
-              {profile?.role || "Pengurus"}
-            </small>
+            <small>{profile?.role || "Pengurus"}</small>
           </div>
         </header>
 
@@ -257,7 +483,8 @@ export default function Dashboard({ session, profile, onLogout }) {
             <div className="dashboard-welcome">
               <div>
                 <h2>
-                  Selamat datang, {profile?.full_name || "Pengurus"}!
+                  Selamat datang,{" "}
+                  {profile?.full_name || "Pengurus"}!
                 </h2>
                 <p>
                   Kelola informasi dan administrasi asrama melalui panel ini.
@@ -302,7 +529,12 @@ export default function Dashboard({ session, profile, onLogout }) {
                 <span className="dashboard-eyebrow">
                   MANAJEMEN ASRAMA
                 </span>
-                <h2>{sections[active]?.title}</h2>
+
+                <h2>
+                  {active === "registrations"
+                    ? "Pendaftaran Mahasiswa"
+                    : sections[active]?.title}
+                </h2>
               </div>
 
               <button
@@ -315,11 +547,13 @@ export default function Dashboard({ session, profile, onLogout }) {
               </button>
             </div>
 
-            {sections[active] &&
-              renderTable(
-                sections[active].rows,
-                sections[active].columns
-              )}
+            {active === "registrations"
+              ? renderRegistrations()
+              : sections[active] &&
+                renderTable(
+                  sections[active].rows,
+                  sections[active].columns
+                )}
           </section>
         )}
 
@@ -330,8 +564,14 @@ export default function Dashboard({ session, profile, onLogout }) {
         )}
 
         {errorMessage && (
-          <p className="dashboard-message">
+          <p className="dashboard-message dashboard-error">
             {errorMessage}
+          </p>
+        )}
+
+        {notice && (
+          <p className="dashboard-message dashboard-success">
+            {notice}
           </p>
         )}
 
