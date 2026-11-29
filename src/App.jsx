@@ -1,28 +1,74 @@
-import React, { useState } from "react";
+
+import React, { useState, useEffect } from "react";
 import {
   Menu, X, ArrowUpRight, ArrowRight, MapPin, Phone, Mail,
-  BookOpen, Users, Home, HeartHandshake, Wifi, Utensils,
-  BedDouble, Dumbbell, ChevronRight, Instagram, Facebook
+  BookOpen, Users, HeartHandshake, Wifi, Utensils,
+  BedDouble, Dumbbell, ChevronRight, Instagram
 } from "lucide-react";
 
+import { supabase } from "./supabase.js";
+import Login from "./Login.jsx";
+import Dashboard from "./Dashboard.jsx";
+
 const navItems = [
-  ["Beranda", "beranda"], ["Profil", "profil"], ["Fasilitas", "fasilitas"],
-  ["Kegiatan", "kegiatan"], ["Galeri", "galeri"], ["Pengurus", "pengurus"], ["Kontak", "kontak"]
+  ["Beranda", "beranda"],
+  ["Profil", "profil"],
+  ["Fasilitas", "fasilitas"],
+  ["Kegiatan", "kegiatan"],
+  ["Galeri", "galeri"],
+  ["Pengurus", "pengurus"],
+  ["Kontak", "kontak"]
 ];
 
 const facilities = [
-  { icon: BedDouble, title: "Kamar Hunian", desc: "Ruang istirahat untuk mendukung kenyamanan penghuni asrama." },
-  { icon: BookOpen, title: "Ruang Belajar", desc: "Area untuk membaca, berdiskusi, dan mengerjakan tugas bersama." },
-  { icon: Utensils, title: "Dapur Bersama", desc: "Fasilitas memasak dan makan untuk kebutuhan sehari-hari." },
-  { icon: Wifi, title: "Akses Internet", desc: "Dukungan konektivitas untuk mencari referensi dan belajar." },
-  { icon: Users, title: "Ruang Kebersamaan", desc: "Tempat berkumpul, rapat, dan membangun kekeluargaan." },
-  { icon: Dumbbell, title: "Area Aktivitas", desc: "Ruang untuk aktivitas fisik dan kegiatan bersama." }
+  {
+    icon: BedDouble,
+    title: "Kamar Hunian",
+    desc: "Ruang istirahat untuk mendukung kenyamanan penghuni asrama."
+  },
+  {
+    icon: BookOpen,
+    title: "Ruang Belajar",
+    desc: "Area untuk membaca, berdiskusi, dan mengerjakan tugas bersama."
+  },
+  {
+    icon: Utensils,
+    title: "Dapur Bersama",
+    desc: "Fasilitas memasak dan makan untuk kebutuhan sehari-hari."
+  },
+  {
+    icon: Wifi,
+    title: "Akses Internet",
+    desc: "Dukungan konektivitas untuk mencari referensi dan belajar."
+  },
+  {
+    icon: Users,
+    title: "Ruang Kebersamaan",
+    desc: "Tempat berkumpul, rapat, dan membangun kekeluargaan."
+  },
+  {
+    icon: Dumbbell,
+    title: "Area Aktivitas",
+    desc: "Ruang untuk aktivitas fisik dan kegiatan bersama."
+  }
 ];
 
 const activities = [
-  { number: "01", title: "Belajar Bersama", text: "Membangun budaya belajar, saling membantu, dan berbagi pengetahuan." },
-  { number: "02", title: "Ibadah dan Kerohanian", text: "Mempererat iman, karakter, dan nilai-nilai kebersamaan." },
-  { number: "03", title: "Kerja Bakti", text: "Menjaga kebersihan serta menciptakan lingkungan asrama yang nyaman." }
+  {
+    number: "01",
+    title: "Belajar Bersama",
+    text: "Membangun budaya belajar, saling membantu, dan berbagi pengetahuan."
+  },
+  {
+    number: "02",
+    title: "Ibadah dan Kerohanian",
+    text: "Mempererat iman, karakter, dan nilai-nilai kebersamaan."
+  },
+  {
+    number: "03",
+    title: "Kerja Bakti",
+    text: "Menjaga kebersihan serta menciptakan lingkungan asrama yang nyaman."
+  }
 ];
 
 const gallery = [
@@ -42,153 +88,547 @@ const leaders = [
 ];
 
 function SectionHeading({ eyebrow, title, description, light = false }) {
-  return <div className={`section-heading ${light ? "light" : ""}`}>
-    <span className="eyebrow">{eyebrow}</span>
-    <h2>{title}</h2>
-    {description && <p>{description}</p>}
-  </div>;
+  return (
+    <div className={`section-heading ${light ? "light" : ""}`}>
+      <span className="eyebrow">{eyebrow}</span>
+      <h2>{title}</h2>
+      {description && <p>{description}</p>}
+    </div>
+  );
 }
 
 function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeImage, setActiveImage] = useState(null);
+
+  const [view, setView] = useState("home");
+  const [session, setSession] = useState(null);
+  const [profile, setProfile] = useState(null);
+  const [authLoading, setAuthLoading] = useState(true);
+
   const closeMenu = () => setMenuOpen(false);
 
+  // Memeriksa sesi login Supabase
+  useEffect(() => {
+    let mounted = true;
+
+    async function checkSession() {
+      const { data, error } = await supabase.auth.getSession();
+
+      if (!mounted) return;
+
+      if (error) {
+        setSession(null);
+      } else {
+        setSession(data.session);
+      }
+
+      setAuthLoading(false);
+    }
+
+    checkSession();
+
+    const {
+      data: { subscription }
+    } = supabase.auth.onAuthStateChange((_event, newSession) => {
+      if (!mounted) return;
+
+      setSession(newSession);
+      setAuthLoading(false);
+
+      if (!newSession) {
+        setProfile(null);
+        setView("home");
+      }
+    });
+
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  // Memeriksa hak akses Admin dan Pengurus
+  useEffect(() => {
+    let active = true;
+
+    async function checkProfile() {
+      if (!session) {
+        setProfile(null);
+        return;
+      }
+
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("full_name, role")
+        .eq("id", session.user.id)
+        .single();
+
+      if (!active) return;
+
+      if (error || !["admin", "pengurus"].includes(data?.role)) {
+        setProfile(null);
+        setView("home");
+        await supabase.auth.signOut();
+        return;
+      }
+
+      setProfile(data);
+      setView("dashboard");
+    }
+
+    checkProfile();
+
+    return () => {
+      active = false;
+    };
+  }, [session]);
+
+  // Fungsi keluar dari dashboard
+  async function handleLogout() {
+    await supabase.auth.signOut();
+    setSession(null);
+    setProfile(null);
+    setView("home");
+  }
+
+  // Tampilan pemeriksaan sesi
+  if (authLoading) {
+    return (
+      <div className="login-page">
+        <div className="login-card">
+          <img src="/logo-amplj.png" alt="Logo AMPLJ" className="login-logo" />
+          <h1>AMPLJ</h1>
+          <p>Memeriksa sesi login...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Halaman Login Pengurus
+  if (view === "login") {
+    return (
+      <Login
+        onLogin={({ user, profile }) => {
+          setSession({ user });
+          setProfile(profile);
+          setView("dashboard");
+        }}
+        onBack={() => setView("home")}
+      />
+    );
+  }
+
+  // Halaman Dashboard
+  if (view === "dashboard" && session && profile) {
+    return (
+      <Dashboard
+        session={session}
+        profile={profile}
+        onLogout={handleLogout}
+      />
+    );
+  }
+
+  // Website utama AMPLJ
   return (
     <div>
       <div className="topline">
         <div className="container topline-inner">
-          <span><MapPin size={14}/> Jayapura, Papua, Indonesia</span>
-          <span className="topline-note">Rumah bersama untuk bertumbuh dan meraih masa depan</span>
+          <span>
+            <MapPin size={14} /> Jayapura, Papua, Indonesia
+          </span>
+          <span className="topline-note">
+            Rumah bersama untuk bertumbuh dan meraih masa depan
+          </span>
         </div>
       </div>
 
       <header className="navbar">
         <div className="container nav-inner">
           <a className="brand" href="#beranda" onClick={closeMenu}>
-            <img className="brand-logo" src="/logo-amplj.png" alt="Logo AMPLJ"/>
-            <div><strong>ASRAMA PUTRA</strong><small>LANNY JAYA</small></div>
+            <img
+              className="brand-logo"
+              src="/logo-amplj.png"
+              alt="Logo AMPLJ"
+            />
+            <div>
+              <strong>ASRAMA PUTRA</strong>
+              <small>LANNY JAYA</small>
+            </div>
           </a>
-          <button className="mobile-toggle" aria-label="Buka menu" onClick={() => setMenuOpen(!menuOpen)}>
-            {menuOpen ? <X/> : <Menu/>}
+
+          <button
+            className="mobile-toggle"
+            aria-label="Buka menu"
+            onClick={() => setMenuOpen(!menuOpen)}
+          >
+            {menuOpen ? <X /> : <Menu />}
           </button>
+
           <nav className={menuOpen ? "nav-links open" : "nav-links"}>
-            {navItems.map(([label, id]) => <a key={id} href={`#${id}`} onClick={closeMenu}>{label}</a>)}
-            <a className="nav-cta" href="#kontak" onClick={closeMenu}>Hubungi Kami <ArrowUpRight size={16}/></a>
+            {navItems.map(([label, id]) => (
+              <a
+                key={id}
+                href={`#${id}`}
+                onClick={closeMenu}
+              >
+                {label}
+              </a>
+            ))}
+
+            <a
+              className="nav-cta"
+              href="#kontak"
+              onClick={closeMenu}
+            >
+              Hubungi Kami <ArrowUpRight size={16} />
+            </a>
+
+            <a
+              className="nav-cta"
+              href="#login"
+              onClick={(e) => {
+                e.preventDefault();
+                setView("login");
+                closeMenu();
+              }}
+            >
+              Login Pengurus <ArrowUpRight size={16} />
+            </a>
           </nav>
         </div>
       </header>
 
       <main>
         <section className="hero" id="beranda">
-          <div className="hero-overlay"/>
+          <div className="hero-overlay" />
+
           <div className="container hero-content">
-            <span className="hero-tag"><span/> IDENTITAS • PERSAUDARAAN • MASA DEPAN</span>
-            <h1>Tempat Bertumbuh,<br/><em>Rumah untuk</em> Masa Depan.</h1>
-            <p>Selamat datang di Asrama Mahasiswa Putra Lanny Jaya. Ruang untuk belajar, membangun karakter, dan mempererat persaudaraan mahasiswa Lanny Jaya di Jayapura.</p>
+            <span className="hero-tag">
+              <span /> IDENTITAS • PERSAUDARAAN • MASA DEPAN
+            </span>
+
+            <h1>
+              Tempat Bertumbuh,
+              <br />
+              <em>Rumah untuk</em> Masa Depan.
+            </h1>
+
+            <p>
+              Selamat datang di Asrama Mahasiswa Putra Lanny Jaya.
+              Ruang untuk belajar, membangun karakter, dan mempererat
+              persaudaraan mahasiswa Lanny Jaya di Jayapura.
+            </p>
+
             <div className="hero-actions">
-              <a className="button button-gold" href="#profil">Jelajahi Asrama <ArrowRight size={17}/></a>
-              <a className="button button-outline" href="#kontak">Informasi Pendaftaran</a>
+              <a className="button button-gold" href="#profil">
+                Jelajahi Asrama <ArrowRight size={17} />
+              </a>
+
+              <a className="button button-outline" href="#kontak">
+                Informasi Pendaftaran
+              </a>
             </div>
-            <div className="hero-foot"><span>01 / 04</span><span className="hero-line"/></div>
+
+            <div className="hero-foot">
+              <span>01 / 04</span>
+              <span className="hero-line" />
+            </div>
           </div>
-          <div className="hero-stamp"><span>BERSAMA</span><strong>LANNY<br/>JAYA</strong><span>PAPUA · INDONESIA</span></div>
+
+          <div className="hero-stamp">
+            <span>BERSAMA</span>
+            <strong>
+              LANNY
+              <br />
+              JAYA
+            </strong>
+            <span>PAPUA · INDONESIA</span>
+          </div>
         </section>
 
         <section className="intro section-pad" id="profil">
           <div className="container intro-grid">
             <div className="intro-visual">
-              <img src="/asrama-lanny-jaya.jpg" alt="Gedung Asrama Mahasiswa Putra Lanny Jaya di Jayapura" />
-              <div className="visual-caption"><img className="caption-logo" src="/logo-amplj.png" alt="Logo AMPLJ"/><div><b>ASRAMA MAHASISWA</b><small>PUTRA LANNY JAYA</small></div></div>
-            </div>
-            <div className="intro-copy">
-              <SectionHeading eyebrow="MENGENAL KAMI" title="Lebih dari sekadar tempat tinggal." description="Asrama sebagai rumah kedua, tempat membangun kebersamaan dan mempersiapkan masa depan."/>
-              <p className="body-copy">Asrama Mahasiswa Putra Lanny Jaya merupakan tempat tinggal dan wadah pembinaan bagi mahasiswa asal Kabupaten Lanny Jaya yang sedang menempuh pendidikan. Di sini, mahasiswa diharapkan dapat saling mendukung dalam proses belajar, mengembangkan potensi, serta menjaga nilai persaudaraan dan budaya.</p>
-              <div className="values">
-                <div><HeartHandshake/><b>Kekeluargaan</b><small>Menjaga persaudaraan dan saling peduli.</small></div>
-                <div><BookOpen/><b>Pengembangan Diri</b><small>Mendorong semangat belajar dan berprestasi.</small></div>
+              <img
+                src="/asrama-lanny-jaya.jpg"
+                alt="Gedung Asrama Mahasiswa Putra Lanny Jaya di Jayapura"
+              />
+
+              <div className="visual-caption">
+                <img
+                  className="caption-logo"
+                  src="/logo-amplj.png"
+                  alt="Logo AMPLJ"
+                />
+                <div>
+                  <b>ASRAMA MAHASISWA</b>
+                  <small>PUTRA LANNY JAYA</small>
+                </div>
               </div>
-              <a className="text-link" href="#kegiatan">Kenali kegiatan kami <ArrowUpRight size={17}/></a>
+            </div>
+
+            <div className="intro-copy">
+              <SectionHeading
+                eyebrow="MENGENAL KAMI"
+                title="Lebih dari sekadar tempat tinggal."
+                description="Asrama sebagai rumah kedua, tempat membangun kebersamaan dan mempersiapkan masa depan."
+              />
+
+              <p className="body-copy">
+                Asrama Mahasiswa Putra Lanny Jaya merupakan tempat tinggal
+                dan wadah pembinaan bagi mahasiswa asal Kabupaten Lanny Jaya
+                yang sedang menempuh pendidikan. Di sini, mahasiswa
+                diharapkan dapat saling mendukung dalam proses belajar,
+                mengembangkan potensi, serta menjaga nilai persaudaraan
+                dan budaya.
+              </p>
+
+              <div className="values">
+                <div>
+                  <HeartHandshake />
+                  <b>Kekeluargaan</b>
+                  <small>Menjaga persaudaraan dan saling peduli.</small>
+                </div>
+
+                <div>
+                  <BookOpen />
+                  <b>Pengembangan Diri</b>
+                  <small>Mendorong semangat belajar dan berprestasi.</small>
+                </div>
+              </div>
+
+              <a className="text-link" href="#kegiatan">
+                Kenali kegiatan kami <ArrowUpRight size={17} />
+              </a>
             </div>
           </div>
         </section>
 
         <section className="mission-band">
           <div className="container mission-inner">
-            <div><span className="eyebrow">ARAH DAN TUJUAN</span><h2>Bertumbuh bersama,<br/><em>melangkah lebih jauh.</em></h2></div>
-            <p>Menjadi lingkungan yang mendukung kehidupan mahasiswa yang disiplin, mandiri, berkarakter, dan memiliki semangat untuk berkontribusi bagi daerah serta masyarakat.</p>
+            <div>
+              <span className="eyebrow">ARAH DAN TUJUAN</span>
+              <h2>
+                Bertumbuh bersama,
+                <br />
+                <em>melangkah lebih jauh.</em>
+              </h2>
+            </div>
+
+            <p>
+              Menjadi lingkungan yang mendukung kehidupan mahasiswa yang
+              disiplin, mandiri, berkarakter, dan memiliki semangat untuk
+              berkontribusi bagi daerah serta masyarakat.
+            </p>
           </div>
         </section>
 
         <section className="section-pad facilities" id="fasilitas">
           <div className="container">
-            <SectionHeading eyebrow="LINGKUNGAN ASRAMA" title="Fasilitas untuk mendukung keseharian." description="Kenali fasilitas yang dapat menunjang aktivitas, kenyamanan, dan proses belajar penghuni."/>
+            <SectionHeading
+              eyebrow="LINGKUNGAN ASRAMA"
+              title="Fasilitas untuk mendukung keseharian."
+              description="Kenali fasilitas yang dapat menunjang aktivitas, kenyamanan, dan proses belajar penghuni."
+            />
+
             <div className="facility-grid">
-              {facilities.map(({icon: Icon, title, desc}, i) => <article className="facility-card" key={title}>
-                <div className="facility-top"><span>0{i+1}</span><Icon size={25}/></div>
-                <h3>{title}</h3><p>{desc}</p><span className="card-rule"/>
-              </article>)}
+              {facilities.map(({ icon: Icon, title, desc }, i) => (
+                <article className="facility-card" key={title}>
+                  <div className="facility-top">
+                    <span>0{i + 1}</span>
+                    <Icon size={25} />
+                  </div>
+                  <h3>{title}</h3>
+                  <p>{desc}</p>
+                  <span className="card-rule" />
+                </article>
+              ))}
             </div>
-            <p className="small-note">*Daftar fasilitas di atas merupakan contoh dan perlu disesuaikan dengan kondisi asrama sebenarnya.</p>
+
+            <p className="small-note">
+              *Daftar fasilitas di atas merupakan contoh dan perlu
+              disesuaikan dengan kondisi asrama sebenarnya.
+            </p>
           </div>
         </section>
 
         <section className="activities section-pad" id="kegiatan">
           <div className="container activities-grid">
             <div className="activities-intro">
-              <SectionHeading eyebrow="KEHIDUPAN MAHASISWA" title="Ruang untuk saling menguatkan." description="Kegiatan positif menjadi bagian penting dalam membangun karakter, kedisiplinan, dan rasa kekeluargaan."/>
-              <a className="button button-dark" href="#galeri">Lihat Galeri <ArrowRight size={17}/></a>
+              <SectionHeading
+                eyebrow="KEHIDUPAN MAHASISWA"
+                title="Ruang untuk saling menguatkan."
+                description="Kegiatan positif menjadi bagian penting dalam membangun karakter, kedisiplinan, dan rasa kekeluargaan."
+              />
+
+              <a className="button button-dark" href="#galeri">
+                Lihat Galeri <ArrowRight size={17} />
+              </a>
             </div>
+
             <div className="activity-list">
-              {activities.map(a => <article className="activity-item" key={a.number}>
-                <span>{a.number}</span><div><h3>{a.title}</h3><p>{a.text}</p></div><ChevronRight/>
-              </article>)}
+              {activities.map((a) => (
+                <article className="activity-item" key={a.number}>
+                  <span>{a.number}</span>
+                  <div>
+                    <h3>{a.title}</h3>
+                    <p>{a.text}</p>
+                  </div>
+                  <ChevronRight />
+                </article>
+              ))}
             </div>
           </div>
         </section>
 
         <section className="gallery-section section-pad" id="galeri">
           <div className="container">
-            <div className="gallery-heading"><SectionHeading eyebrow="CERITA KAMI" title="Galeri asrama." description="Dokumentasi lingkungan asrama dan kebersamaan mahasiswa yang telah dibagikan."/></div>
+            <div className="gallery-heading">
+              <SectionHeading
+                eyebrow="CERITA KAMI"
+                title="Galeri asrama."
+                description="Dokumentasi lingkungan asrama dan kebersamaan mahasiswa yang telah dibagikan."
+              />
+            </div>
+
             <div className="gallery-grid">
-              {gallery.map((item, i) => <button className={`gallery-item gallery-${i+1}`} key={item.title} onClick={() => setActiveImage(item)}>
-                <img src={item.url} alt={item.title}/><span>{item.title}<ArrowUpRight size={17}/></span>
-              </button>)}
+              {gallery.map((item, i) => (
+                <button
+                  className={`gallery-item gallery-${i + 1}`}
+                  key={item.title}
+                  onClick={() => setActiveImage(item)}
+                >
+                  <img src={item.url} alt={item.title} />
+                  <span>
+                    {item.title}
+                    <ArrowUpRight size={17} />
+                  </span>
+                </button>
+              ))}
             </div>
           </div>
         </section>
 
         <section className="leaders section-pad" id="pengurus">
           <div className="container leaders-inner">
-            <div><SectionHeading eyebrow="PENGELOLA ASRAMA" title="Berkenalan dengan pengurus." description="Pengurus berperan membantu mengelola kegiatan dan menjaga kehidupan asrama berjalan dengan baik."/></div>
+            <div>
+              <SectionHeading
+                eyebrow="PENGELOLA ASRAMA"
+                title="Berkenalan dengan pengurus."
+                description="Pengurus berperan membantu mengelola kegiatan dan menjaga kehidupan asrama berjalan dengan baik."
+              />
+            </div>
+
             <div className="leaders-content">
               <div className="leader-roster">
-                {leaders.map((leader, index) => <article className="roster-item" key={leader.role}>
-                  <span className="roster-number">0{index + 1}</span>
-                  <div><h3>{leader.name}</h3><p>{leader.role}</p></div>
-                </article>)}
+                {leaders.map((leader, index) => (
+                  <article className="roster-item" key={leader.role}>
+                    <span className="roster-number">0{index + 1}</span>
+                    <div>
+                      <h3>{leader.name}</h3>
+                      <p>{leader.role}</p>
+                    </div>
+                  </article>
+                ))}
               </div>
-              <p className="leader-period">Badan Pengurus Asrama Mahasiswa Putra Lanny Jaya (AMPLJ) Tahun 2026/2027</p>
-              <img className="leadership-poster" src="/pengurus-amplj-2026.jpg" alt="Dokumentasi pengurus AMPLJ tahun 2026/2027" />
+
+              <p className="leader-period">
+                Badan Pengurus Asrama Mahasiswa Putra Lanny Jaya (AMPLJ)
+                Tahun 2026/2027
+              </p>
+
+              <img
+                className="leadership-poster"
+                src="/pengurus-amplj-2026.jpg"
+                alt="Dokumentasi pengurus AMPLJ tahun 2026/2027"
+              />
             </div>
           </div>
         </section>
 
         <section className="contact-section section-pad" id="kontak">
           <div className="container contact-grid">
-            <div><SectionHeading eyebrow="MARI TERHUBUNG" title="Ada yang ingin ditanyakan?" description="Hubungi pengurus untuk memperoleh informasi lebih lanjut mengenai asrama dan pendaftaran penghuni baru." light/>
+            <div>
+              <SectionHeading
+                eyebrow="MARI TERHUBUNG"
+                title="Ada yang ingin ditanyakan?"
+                description="Hubungi pengurus untuk memperoleh informasi lebih lanjut mengenai asrama dan pendaftaran penghuni baru."
+                light
+              />
+
               <div className="contact-details">
-                <div><MapPin/><span><b>Alamat Asrama</b><small>Perumnas 2, belakang PLTD Gunung, Kota Jayapura, Papua, Indonesia.</small><small><a href="https://www.google.com/maps/search/?api=1&query=Perumnas+2+belakang+PLTD+Gunung+Jayapura" target="_blank" rel="noreferrer">Lihat petunjuk lokasi di Google Maps</a></small></span></div>
-                <div><Phone/><span><b>WhatsApp Pengurus</b><small><a href="https://wa.me/6285213647620" target="_blank" rel="noreferrer">0852 1364 7620</a></small></span></div>
-                <div><Mail/><span><b>Email</b><small><a href="mailto:kunumeaslan@gmail.com">kunumeaslan@gmail.com</a></small></span></div>
+                <div>
+                  <MapPin />
+                  <span>
+                    <b>Alamat Asrama</b>
+                    <small>
+                      Perumnas 2, belakang PLTD Gunung, Kota Jayapura,
+                      Papua, Indonesia.
+                    </small>
+                    <small>
+                      <a
+                        href="https://www.google.com/maps/search/?api=1&query=Perumnas+2+belakang+PLTD+Gunung+Jayapura"
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Lihat petunjuk lokasi di Google Maps
+                      </a>
+                    </small>
+                  </span>
+                </div>
+
+                <div>
+                  <Phone />
+                  <span>
+                    <b>WhatsApp Pengurus</b>
+                    <small>
+                      <a
+                        href="https://wa.me/6285213647620"
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        0852 1364 7620
+                      </a>
+                    </small>
+                  </span>
+                </div>
+
+                <div>
+                  <Mail />
+                  <span>
+                    <b>Email</b>
+                    <small>
+                      <a href="mailto:kunumeaslan@gmail.com">
+                        kunumeaslan@gmail.com
+                      </a>
+                    </small>
+                  </span>
+                </div>
               </div>
             </div>
+
             <div className="contact-panel">
               <span className="eyebrow">INFORMASI PENDAFTARAN</span>
               <h3>Ingin menjadi bagian dari keluarga asrama?</h3>
-              <p>Silakan hubungi pengurus untuk mengetahui persyaratan, jadwal, dan prosedur pendaftaran terbaru.</p>
-              <a className="button button-gold" href="https://wa.me/6285213647620" target="_blank" rel="noreferrer">Hubungi via WhatsApp <ArrowUpRight size={17}/></a>
-              <small>Kontak mengikuti poster dokumentasi pengurus AMPLJ 2026/2027.</small>
+              <p>
+                Silakan hubungi pengurus untuk mengetahui persyaratan,
+                jadwal, dan prosedur pendaftaran terbaru.
+              </p>
+
+              <a
+                className="button button-gold"
+                href="https://wa.me/6285213647620"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Hubungi via WhatsApp <ArrowUpRight size={17} />
+              </a>
+
+              <small>
+                Kontak mengikuti poster dokumentasi pengurus AMPLJ 2026/2027.
+              </small>
             </div>
           </div>
         </section>
@@ -196,18 +636,71 @@ function App() {
 
       <footer className="footer">
         <div className="container footer-main">
-          <a className="brand brand-footer" href="#beranda"><img className="brand-logo" src="/logo-amplj.png" alt="Logo AMPLJ"/><div><strong>ASRAMA PUTRA</strong><small>LANNY JAYA</small></div></a>
-          <p>Rumah bersama untuk bertumbuh, belajar, dan meraih masa depan.<br/><small>@humas_kunumeaslan_amplj</small></p>
-          <div className="footer-social"><a href="https://www.instagram.com/humas_kunumeaslan_amplj/" target="_blank" rel="noreferrer" aria-label="Instagram Humas"><Instagram/></a><a href="https://wa.me/6285213647620" target="_blank" rel="noreferrer" aria-label="WhatsApp"><Phone/></a></div>
+          <a className="brand brand-footer" href="#beranda">
+            <img
+              className="brand-logo"
+              src="/logo-amplj.png"
+              alt="Logo AMPLJ"
+            />
+            <div>
+              <strong>ASRAMA PUTRA</strong>
+              <small>LANNY JAYA</small>
+            </div>
+          </a>
+
+          <p>
+            Rumah bersama untuk bertumbuh, belajar, dan meraih masa depan.
+            <br />
+            <small>@humas_kunumeaslan_amplj</small>
+          </p>
+
+          <div className="footer-social">
+            <a
+              href="https://www.instagram.com/humas_kunumeaslan_amplj/"
+              target="_blank"
+              rel="noreferrer"
+              aria-label="Instagram Humas"
+            >
+              <Instagram />
+            </a>
+
+            <a
+              href="https://wa.me/6285213647620"
+              target="_blank"
+              rel="noreferrer"
+              aria-label="WhatsApp"
+            >
+              <Phone />
+            </a>
+          </div>
         </div>
-        <div className="container footer-bottom"><span>© {new Date().getFullYear()} Asrama Mahasiswa Putra Lanny Jaya.</span><a href="#beranda">Kembali ke atas ↑</a></div>
+
+        <div className="container footer-bottom">
+          <span>
+            © {new Date().getFullYear()} Asrama Mahasiswa Putra Lanny Jaya.
+          </span>
+          <a href="#beranda">Kembali ke atas ↑</a>
+        </div>
       </footer>
 
-      {activeImage && <div className="lightbox" role="dialog" aria-modal="true" onClick={() => setActiveImage(null)}>
-        <button aria-label="Tutup gambar" onClick={() => setActiveImage(null)}><X/></button>
-        <img src={activeImage.url} alt={activeImage.title}/>
-        <span>{activeImage.title}</span>
-      </div>}
+      {activeImage && (
+        <div
+          className="lightbox"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setActiveImage(null)}
+        >
+          <button
+            aria-label="Tutup gambar"
+            onClick={() => setActiveImage(null)}
+          >
+            <X />
+          </button>
+
+          <img src={activeImage.url} alt={activeImage.title} />
+          <span>{activeImage.title}</span>
+        </div>
+      )}
     </div>
   );
 }
