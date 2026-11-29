@@ -27,9 +27,8 @@ const activities = [
 
 const gallery = [
   { title: "Lingkungan Asrama", url: "/asrama-lanny-jaya.jpg" },
-  { title: "Ruang Kebersamaan", url: "https://images.unsplash.com/photo-1524758631624-e2822e304c36?auto=format&fit=crop&w=900&q=85" },
-  { title: "Kegiatan Belajar", url: "https://images.unsplash.com/photo-1523580494863-6f3031224c94?auto=format&fit=crop&w=900&q=85" },
-  { title: "Kegiatan Mahasiswa", url: "https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=900&q=85" }
+  { title: "Kebersamaan Mahasiswa", url: "/kegiatan-kebersamaan.jpg" },
+  { title: "Dokumentasi Perayaan Asrama", url: "/dokumentasi-kegiatan-asrama.jpg" }
 ];
 
 function SectionHeading({ eyebrow, title, description, light = false }) {
@@ -57,7 +56,7 @@ function App() {
       <header className="navbar">
         <div className="container nav-inner">
           <a className="brand" href="#beranda" onClick={closeMenu}>
-            <div className="brand-mark">LJ</div>
+            <img className="brand-logo" src="/logo-amplj.png" alt="Logo AMPLJ"/>
             <div><strong>ASRAMA PUTRA</strong><small>LANNY JAYA</small></div>
           </a>
           <button className="mobile-toggle" aria-label="Buka menu" onClick={() => setMenuOpen(!menuOpen)}>
@@ -89,8 +88,8 @@ function App() {
         <section className="intro section-pad" id="profil">
           <div className="container intro-grid">
             <div className="intro-visual">
-              <img src="/asrama-lanny-jaya.jpg" alt="Ilustrasi bangunan hunian" />
-              <div className="visual-caption"><span className="caption-mark">LJ</span><div><b>ASRAMA MAHASISWA</b><small>PUTRA LANNY JAYA</small></div></div>
+              <img src="/asrama-lanny-jaya.jpg" alt="Gedung Asrama Mahasiswa Putra Lanny Jaya di Jayapura" />
+              <div className="visual-caption"><img className="caption-logo" src="/logo-amplj.png" alt="Logo AMPLJ"/><div><b>ASRAMA MAHASISWA</b><small>PUTRA LANNY JAYA</small></div></div>
             </div>
             <div className="intro-copy">
               <SectionHeading eyebrow="MENGENAL KAMI" title="Lebih dari sekadar tempat tinggal." description="Asrama sebagai rumah kedua, tempat membangun kebersamaan dan mempersiapkan masa depan."/>
@@ -140,7 +139,7 @@ function App() {
 
         <section className="gallery-section section-pad" id="galeri">
           <div className="container">
-            <div className="gallery-heading"><SectionHeading eyebrow="CERITA KAMI" title="Galeri asrama." description="Dokumentasi lingkungan dan aktivitas mahasiswa. Ganti foto contoh ini dengan dokumentasi asli asrama."/></div>
+            <div className="gallery-heading"><SectionHeading eyebrow="CERITA KAMI" title="Galeri asrama." description="Dokumentasi lingkungan asrama dan kebersamaan mahasiswa yang telah dibagikan."/></div>
             <div className="gallery-grid">
               {gallery.map((item, i) => <button className={`gallery-item gallery-${i+1}`} key={item.title} onClick={() => setActiveImage(item)}>
                 <img src={item.url} alt={item.title}/><span>{item.title}<ArrowUpRight size={17}/></span>
@@ -153,7 +152,7 @@ function App() {
           <div className="container leaders-inner">
             <div><SectionHeading eyebrow="PENGELOLA ASRAMA" title="Berkenalan dengan pengurus." description="Pengurus berperan membantu mengelola kegiatan dan menjaga kehidupan asrama berjalan dengan baik."/></div>
             <div className="leader-card">
-              <div className="leader-avatar">LJ</div>
+              <img className="leader-avatar leader-logo" src="/logo-amplj.png" alt="Logo AMPLJ"/>
               <div><span className="eyebrow">STRUKTUR KEPENGURUSAN</span><h3>Pengurus Asrama</h3><p>Ketua • Wakil Ketua • Sekretaris • Bendahara • Bidang-bidang</p><small>Nama dan foto pengurus dapat ditambahkan setelah data resmi tersedia.</small></div>
             </div>
           </div>
@@ -163,17 +162,17 @@ function App() {
           <div className="container contact-grid">
             <div><SectionHeading eyebrow="MARI TERHUBUNG" title="Ada yang ingin ditanyakan?" description="Hubungi pengurus untuk memperoleh informasi lebih lanjut mengenai asrama dan pendaftaran penghuni baru." light/>
               <div className="contact-details">
-                <div><MapPin/><span><b>Alamat Asrama</b><small>Tambahkan alamat lengkap asrama, Jayapura, Papua.</small></span></div>
-                <div><Phone/><span><b>WhatsApp Pengurus</b><small>Tambahkan nomor WhatsApp resmi.</small></span></div>
-                <div><Mail/><span><b>Email</b><small>Tambahkan alamat email resmi jika tersedia.</small></span></div>
+                <div><MapPin/><span><b>Alamat Asrama</b><small>Kota Studi Jayapura, Papua, Indonesia. Alamat jalan lengkap dapat ditambahkan setelah dikonfirmasi.</small></span></div>
+                <div><Phone/><span><b>WhatsApp Pengurus</b><small><a href="https://wa.me/6289678502997" target="_blank" rel="noreferrer">0896 7850 2997</a></small></span></div>
+                <div><Mail/><span><b>Email</b><small><a href="mailto:kunumeaslan@gmail.com">kunumeaslan@gmail.com</a></small></span></div>
               </div>
             </div>
             <div className="contact-panel">
               <span className="eyebrow">INFORMASI PENDAFTARAN</span>
               <h3>Ingin menjadi bagian dari keluarga asrama?</h3>
               <p>Silakan hubungi pengurus untuk mengetahui persyaratan, jadwal, dan prosedur pendaftaran terbaru.</p>
-              <a className="button button-gold" href="https://wa.me/" target="_blank" rel="noreferrer">Hubungi via WhatsApp <ArrowUpRight size={17}/></a>
-              <small>Ganti tautan WhatsApp dengan nomor resmi pengurus sebelum website dipublikasikan.</small>
+              <a className="button button-gold" href="https://wa.me/6289678502997" target="_blank" rel="noreferrer">Hubungi via WhatsApp <ArrowUpRight size={17}/></a>
+              <small>Informasi nomor dan email diambil dari poster dokumentasi yang diberikan. Pastikan kontak masih aktif.</small>
             </div>
           </div>
         </section>
@@ -181,9 +180,9 @@ function App() {
 
       <footer className="footer">
         <div className="container footer-main">
-          <a className="brand brand-footer" href="#beranda"><div className="brand-mark">LJ</div><div><strong>ASRAMA PUTRA</strong><small>LANNY JAYA</small></div></a>
-          <p>Rumah bersama untuk bertumbuh, belajar, dan meraih masa depan.</p>
-          <div className="footer-social"><a href="#kontak" aria-label="Instagram"><Instagram/></a><a href="#kontak" aria-label="Facebook"><Facebook/></a></div>
+          <a className="brand brand-footer" href="#beranda"><img className="brand-logo" src="/logo-amplj.png" alt="Logo AMPLJ"/><div><strong>ASRAMA PUTRA</strong><small>LANNY JAYA</small></div></a>
+          <p>Rumah bersama untuk bertumbuh, belajar, dan meraih masa depan.<br/><small>@humas_kunumeaslan_amplj</small></p>
+          <div className="footer-social"><a href="https://www.instagram.com/humas_kunumeaslan_amplj/" target="_blank" rel="noreferrer" aria-label="Instagram Humas"><Instagram/></a><a href="https://wa.me/6289678502997" target="_blank" rel="noreferrer" aria-label="WhatsApp"><Phone/></a></div>
         </div>
         <div className="container footer-bottom"><span>© {new Date().getFullYear()} Asrama Mahasiswa Putra Lanny Jaya.</span><a href="#beranda">Kembali ke atas ↑</a></div>
       </footer>
