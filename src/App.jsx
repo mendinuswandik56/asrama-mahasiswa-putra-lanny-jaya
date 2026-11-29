@@ -134,18 +134,28 @@ function App() {
     }
 
     const {
-      data: { subscription }
-    } = supabase.auth.onAuthStateChange((_event, newSession) => {
-      if (!mounted) return;
+  data: { subscription }
+} = supabase.auth.onAuthStateChange((event, newSession) => {
+  if (!mounted) return;
 
-      setSession(newSession);
+  // Login ditangani oleh fungsi onLogin di App.jsx
+  // Jangan memproses SIGNED_IN untuk kedua kalinya.
+  if (event === "SIGNED_IN") {
+    return;
+  }
 
-      if (!newSession) {
-        setProfile(null);
-        setProfileLoading(false);
-        setView("home");
-      }
-    });
+  if (event === "SIGNED_OUT") {
+    setSession(null);
+    setProfile(null);
+    setProfileLoading(false);
+    setView("home");
+    return;
+  }
+
+  if (event === "TOKEN_REFRESHED" && newSession) {
+    setSession(newSession);
+  }
+});
 
     initializeAuth();
 
