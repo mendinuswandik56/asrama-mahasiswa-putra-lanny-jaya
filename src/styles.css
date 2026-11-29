@@ -1450,3 +1450,78 @@
     flex: 1;
   }
 }
+
+/* PENGUMUMAN HALAMAN UTAMA */
+.announcement-section {
+  background: #f4f0e8;
+}
+
+.announcement-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+  margin-top: 35px;
+}
+
+.announcement-card {
+  background: #ffffff;
+  padding: 28px;
+  border: 1px solid rgba(104, 29, 42, 0.12);
+  border-radius: 12px;
+  box-shadow: 0 8px 25px rgba(53, 16, 24, 0.05);
+}
+
+.announcement-card-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.announcement-label {
+  color: #681d2a;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.announcement-date {
+  color: #777;
+  font-size: 12px;
+}
+
+.announcement-card h3 {
+  color: #351018;
+  font-size: 21px;
+  margin: 0 0 12px;
+}
+
+.announcement-card p {
+  color: #625b58;
+  font-size: 14px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+
+.announcement-status {
+  margin-top: 25px;
+  padding: 22px;
+  background: #fff;
+  border-radius: 10px;
+  color: #681d2a;
+  text-align: center;
+}
+
+@media (max-width: 650px) {
+  .announcement-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .announcement-card {
+    padding: 22px;
+  }
+}
