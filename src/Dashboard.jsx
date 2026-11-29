@@ -2,9 +2,15 @@
 import { useEffect, useState } from "react";
 import { supabase } from "./supabase.js";
 import {
-  LayoutDashboard, Users, ClipboardList,
-  Megaphone, CalendarDays, MessageSquare,
-  LogOut, Home, RefreshCw
+  LayoutDashboard,
+  Users,
+  ClipboardList,
+  Megaphone,
+  CalendarDays,
+  MessageSquare,
+  LogOut,
+  Home,
+  RefreshCw
 } from "lucide-react";
 
 const menus = [
@@ -16,56 +22,86 @@ const menus = [
   { id: "complaints", label: "Pengaduan", icon: MessageSquare }
 ];
 
+const tableNames = [
+  "registrations",
+  "residents",
+  "announcements",
+  "activities",
+  "complaints"
+];
+
+const emptyData = {
+  registrations: [],
+  residents: [],
+  announcements: [],
+  activities: [],
+  complaints: []
+};
+
 export default function Dashboard({ session, profile, onLogout }) {
   const [active, setActive] = useState("overview");
-  const [data, setData] = useState({
-    registrations: [],
-    residents: [],
-    announcements: [],
-    activities: [],
-    complaints: []
-  });
+  const [data, setData] = useState(emptyData);
   const [loading, setLoading] = useState(false);
-  const [message, setMessage] = useState("");
+  const [errorMessage, setErrorMessage] = useState("");
 
   async function loadData() {
     setLoading(true);
-    setMessage("");
+    setErrorMessage("");
 
-    const tables = [
-      "registrations",
-      "residents",
-      "announcements",
-      "activities",
-      "complaints"
-    ];
+    try {
+      const results = await Promise.all(
+        tableNames.map((table) =>
+          supabase.from(table).select("*")
+        )
+      );
 
-    const results = await Promise.all(
-      tables.map((table) => supabase.from(table).select("*"))
-    );
+      const nextData = { ...emptyData };
+      const errors = [];
 
-    const next = {};
-    results.forEach((result, index) => {
-      if (result.error) {
-        next[tables[index]] = [];
-      } else {
-        next[tables[index]] = result.data || [];
+      results.forEach((result, index) => {
+        const table = tableNames[index];
+
+        if (result.error) {
+          errors.push(table);
+          console.error(
+            `Gagal mengambil data ${table}:`,
+            result.error
+          );
+        } else {
+          nextData[table] = result.data || [];
+        }
+      });
+
+      setData(nextData);
+
+      if (errors.length > 0) {
+        setErrorMessage(
+          "Sebagian data tidak dapat dimuat: " +
+          errors.join(", ") +
+          ". Periksa izin akses Supabase."
+        );
       }
-    });
-
-    setData(next);
-    setLoading(false);
+    } catch (error) {
+      console.error("Kesalahan Dashboard:", error);
+      setErrorMessage(
+        "Terjadi kesalahan saat mengambil data. Silakan coba lagi."
+      );
+    } finally {
+      setLoading(false);
+    }
   }
 
   useEffect(() => {
     loadData();
   }, []);
 
-  const currentMenu = menus.find((item) => item.id === active);
-
   function renderTable(rows, columns) {
     if (!rows.length) {
-      return <p className="dashboard-empty">Belum ada data.</p>;
+      return (
+        <p className="dashboard-empty">
+          Belum ada data.
+        </p>
+      );
     }
 
     return (
@@ -78,6 +114,7 @@ export default function Dashboard({ session, profile, onLogout }) {
               ))}
             </tr>
           </thead>
+
           <tbody>
             {rows.map((row, index) => (
               <tr key={row.id || index}>
@@ -108,6 +145,7 @@ export default function Dashboard({ session, profile, onLogout }) {
         { key: "status", label: "Status" }
       ]
     },
+
     residents: {
       title: "Data Penghuni Asrama",
       rows: data.residents,
@@ -118,6 +156,7 @@ export default function Dashboard({ session, profile, onLogout }) {
         { key: "status", label: "Status" }
       ]
     },
+
     announcements: {
       title: "Pengumuman",
       rows: data.announcements,
@@ -127,6 +166,7 @@ export default function Dashboard({ session, profile, onLogout }) {
         { key: "created_at", label: "Tanggal" }
       ]
     },
+
     activities: {
       title: "Kegiatan Asrama",
       rows: data.activities,
@@ -136,6 +176,7 @@ export default function Dashboard({ session, profile, onLogout }) {
         { key: "location", label: "Lokasi" }
       ]
     },
+
     complaints: {
       title: "Pengaduan Mahasiswa",
       rows: data.complaints,
@@ -150,6 +191,7 @@ export default function Dashboard({ session, profile, onLogout }) {
 
   return (
     <div className="dashboard-page">
+
       <aside className="dashboard-sidebar">
         <div className="dashboard-brand">
           <img src="/logo-amplj.png" alt="Logo AMPLJ" />
@@ -159,33 +201,55 @@ export default function Dashboard({ session, profile, onLogout }) {
           </div>
         </div>
 
-        <p className="dashboard-menu-title">MENU UTAMA</p>
+        <p className="dashboard-menu-title">
+          MENU UTAMA
+        </p>
 
-        {menus.map(({ id, label, icon: Icon }) => (
-          <button
-            key={id}
-            className={`dashboard-menu ${active === id ? "active" : ""}`}
-            onClick={() => setActive(id)}
-          >
-            <Icon size={18} />
-            {label}
-          </button>
-        ))}
+        {menus.map((menu) => {
+          const Icon = menu.icon;
 
-        <button className="dashboard-logout" onClick={onLogout}>
-          <LogOut size={18} /> Keluar
+          return (
+            <button
+              key={menu.id}
+              type="button"
+              className={`dashboard-menu ${
+                active === menu.id ? "active" : ""
+              }`}
+              onClick={() => setActive(menu.id)}
+            >
+              <Icon size={18} />
+              {menu.label}
+            </button>
+          );
+        })}
+
+        <button
+          type="button"
+          className="dashboard-logout"
+          onClick={onLogout}
+        >
+          <LogOut size={18} />
+          Keluar
         </button>
       </aside>
 
       <main className="dashboard-main">
+
         <header className="dashboard-header">
           <div>
-            <span className="dashboard-eyebrow">ASRAMA MAHASISWA PUTRA LANNY JAYA</span>
+            <span className="dashboard-eyebrow">
+              ASRAMA MAHASISWA PUTRA LANNY JAYA
+            </span>
             <h1>Dashboard Pengurus</h1>
           </div>
+
           <div className="dashboard-user">
-            <strong>{profile?.full_name || session?.user?.email}</strong>
-            <small>{profile?.role || "Pengurus"}</small>
+            <strong>
+              {profile?.full_name || session?.user?.email || "Pengurus"}
+            </strong>
+            <small>
+              {profile?.role || "Pengurus"}
+            </small>
           </div>
         </header>
 
@@ -193,52 +257,90 @@ export default function Dashboard({ session, profile, onLogout }) {
           <>
             <div className="dashboard-welcome">
               <div>
-                <h2>Selamat datang, {profile?.full_name || "Pengurus"}!</h2>
-                <p>Kelola informasi dan administrasi asrama melalui panel ini.</p>
+                <h2>
+                  Selamat datang, {profile?.full_name || "Pengurus"}!
+                </h2>
+                <p>
+                  Kelola informasi dan administrasi asrama melalui panel ini.
+                </p>
               </div>
-              <button onClick={loadData} disabled={loading}>
-                <RefreshCw size={16} /> Perbarui Data
+
+              <button
+                type="button"
+                onClick={loadData}
+                disabled={loading}
+              >
+                <RefreshCw size={16} />
+                Perbarui Data
               </button>
             </div>
 
             <div className="dashboard-stats">
-              {menus.slice(1).map((menu) => (
-                <button
-                  key={menu.id}
-                  className="dashboard-stat"
-                  onClick={() => setActive(menu.id)}
-                >
-                  <menu.icon size={22} />
-                  <strong>{data[menu.id]?.length || 0}</strong>
-                  <span>{menu.label}</span>
-                </button>
-              ))}
+              {menus.slice(1).map((menu) => {
+                const Icon = menu.icon;
+
+                return (
+                  <button
+                    type="button"
+                    key={menu.id}
+                    className="dashboard-stat"
+                    onClick={() => setActive(menu.id)}
+                  >
+                    <Icon size={22} />
+                    <strong>
+                      {data[menu.id]?.length || 0}
+                    </strong>
+                    <span>{menu.label}</span>
+                  </button>
+                );
+              })}
             </div>
           </>
         ) : (
           <section className="dashboard-content">
             <div className="dashboard-content-heading">
               <div>
-                <span className="dashboard-eyebrow">MANAJEMEN ASRAMA</span>
+                <span className="dashboard-eyebrow">
+                  MANAJEMEN ASRAMA
+                </span>
                 <h2>{sections[active]?.title}</h2>
               </div>
-              <button onClick={loadData} disabled={loading}>
-                <RefreshCw size={16} /> Muat ulang
+
+              <button
+                type="button"
+                onClick={loadData}
+                disabled={loading}
+              >
+                <RefreshCw size={16} />
+                Muat ulang
               </button>
             </div>
-            {sections[active] && renderTable(
-              sections[active].rows,
-              sections[active].columns
-            )}
+
+            {sections[active] &&
+              renderTable(
+                sections[active].rows,
+                sections[active].columns
+              )}
           </section>
         )}
 
-        {loading && <p className="dashboard-message">Memuat data...</p>}
-        {message && <p>{message}</p>}
+        {loading && (
+          <p className="dashboard-message">
+            Memuat data...
+          </p>
+        )}
+
+        {errorMessage && (
+          <p className="dashboard-message">
+            {errorMessage}
+          </p>
+        )}
 
         <footer className="dashboard-footer">
-          <Home size={15} /> AMPLJ © 2026 - Dashboard Pengurus
+          <Home size={15} />
+          AMPLJ © 2026 - Dashboard Pengurus
         </footer>
+
       </main>
     </div>
   );
