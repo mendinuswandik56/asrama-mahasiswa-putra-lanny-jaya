@@ -28,7 +28,17 @@ const activities = [
 const gallery = [
   { title: "Lingkungan Asrama", url: "/asrama-lanny-jaya.jpg" },
   { title: "Kebersamaan Mahasiswa", url: "/kegiatan-kebersamaan.jpg" },
-  { title: "Dokumentasi Perayaan Asrama", url: "/dokumentasi-kegiatan-asrama.jpg" }
+  { title: "Dokumentasi Perayaan Asrama", url: "/dokumentasi-kegiatan-asrama.jpg" },
+  { title: "Pelantikan Pengurus AMPLJ 2026/2027", url: "/pengurus-amplj-2026.jpg" }
+];
+
+const leaders = [
+  { name: "Leyum Jigibalom", role: "Ketua Umum" },
+  { name: "Pranto Jigibalom", role: "Wakil Ketua I" },
+  { name: "Remix Kogoya", role: "Sekretaris Umum" },
+  { name: "Candrak Tabuni", role: "Wakil Sekretaris I" },
+  { name: "Samuel Yikwa", role: "Bendahara Umum" },
+  { name: "Ifan Wenda", role: "Wakil Bendahara I" }
 ];
 
 function SectionHeading({ eyebrow, title, description, light = false }) {
@@ -151,9 +161,15 @@ function App() {
         <section className="leaders section-pad" id="pengurus">
           <div className="container leaders-inner">
             <div><SectionHeading eyebrow="PENGELOLA ASRAMA" title="Berkenalan dengan pengurus." description="Pengurus berperan membantu mengelola kegiatan dan menjaga kehidupan asrama berjalan dengan baik."/></div>
-            <div className="leader-card">
-              <img className="leader-avatar leader-logo" src="/logo-amplj.png" alt="Logo AMPLJ"/>
-              <div><span className="eyebrow">STRUKTUR KEPENGURUSAN</span><h3>Pengurus Asrama</h3><p>Ketua • Wakil Ketua • Sekretaris • Bendahara • Bidang-bidang</p><small>Nama dan foto pengurus dapat ditambahkan setelah data resmi tersedia.</small></div>
+            <div className="leaders-content">
+              <div className="leader-roster">
+                {leaders.map((leader, index) => <article className="roster-item" key={leader.role}>
+                  <span className="roster-number">0{index + 1}</span>
+                  <div><h3>{leader.name}</h3><p>{leader.role}</p></div>
+                </article>)}
+              </div>
+              <p className="leader-period">Badan Pengurus Asrama Mahasiswa Putra Lanny Jaya (AMPLJ) Tahun 2026/2027</p>
+              <img className="leadership-poster" src="/pengurus-amplj-2026.jpg" alt="Dokumentasi pengurus AMPLJ tahun 2026/2027" />
             </div>
           </div>
         </section>
@@ -162,8 +178,8 @@ function App() {
           <div className="container contact-grid">
             <div><SectionHeading eyebrow="MARI TERHUBUNG" title="Ada yang ingin ditanyakan?" description="Hubungi pengurus untuk memperoleh informasi lebih lanjut mengenai asrama dan pendaftaran penghuni baru." light/>
               <div className="contact-details">
-                <div><MapPin/><span><b>Alamat Asrama</b><small>Kota Studi Jayapura, Papua, Indonesia. Alamat jalan lengkap dapat ditambahkan setelah dikonfirmasi.</small></span></div>
-                <div><Phone/><span><b>WhatsApp Pengurus</b><small><a href="https://wa.me/6289678502997" target="_blank" rel="noreferrer">0896 7850 2997</a></small></span></div>
+                <div><MapPin/><span><b>Alamat Asrama</b><small>Perumnas 2, belakang PLTD Gunung, Kota Jayapura, Papua, Indonesia.</small><small><a href="https://www.google.com/maps/search/?api=1&query=Perumnas+2+belakang+PLTD+Gunung+Jayapura" target="_blank" rel="noreferrer">Lihat petunjuk lokasi di Google Maps</a></small></span></div>
+                <div><Phone/><span><b>WhatsApp Pengurus</b><small><a href="https://wa.me/6285213647620" target="_blank" rel="noreferrer">0852 1364 7620</a></small></span></div>
                 <div><Mail/><span><b>Email</b><small><a href="mailto:kunumeaslan@gmail.com">kunumeaslan@gmail.com</a></small></span></div>
               </div>
             </div>
@@ -171,8 +187,8 @@ function App() {
               <span className="eyebrow">INFORMASI PENDAFTARAN</span>
               <h3>Ingin menjadi bagian dari keluarga asrama?</h3>
               <p>Silakan hubungi pengurus untuk mengetahui persyaratan, jadwal, dan prosedur pendaftaran terbaru.</p>
-              <a className="button button-gold" href="https://wa.me/6289678502997" target="_blank" rel="noreferrer">Hubungi via WhatsApp <ArrowUpRight size={17}/></a>
-              <small>Informasi nomor dan email diambil dari poster dokumentasi yang diberikan. Pastikan kontak masih aktif.</small>
+              <a className="button button-gold" href="https://wa.me/6285213647620" target="_blank" rel="noreferrer">Hubungi via WhatsApp <ArrowUpRight size={17}/></a>
+              <small>Kontak mengikuti poster dokumentasi pengurus AMPLJ 2026/2027.</small>
             </div>
           </div>
         </section>
@@ -182,7 +198,7 @@ function App() {
         <div className="container footer-main">
           <a className="brand brand-footer" href="#beranda"><img className="brand-logo" src="/logo-amplj.png" alt="Logo AMPLJ"/><div><strong>ASRAMA PUTRA</strong><small>LANNY JAYA</small></div></a>
           <p>Rumah bersama untuk bertumbuh, belajar, dan meraih masa depan.<br/><small>@humas_kunumeaslan_amplj</small></p>
-          <div className="footer-social"><a href="https://www.instagram.com/humas_kunumeaslan_amplj/" target="_blank" rel="noreferrer" aria-label="Instagram Humas"><Instagram/></a><a href="https://wa.me/6289678502997" target="_blank" rel="noreferrer" aria-label="WhatsApp"><Phone/></a></div>
+          <div className="footer-social"><a href="https://www.instagram.com/humas_kunumeaslan_amplj/" target="_blank" rel="noreferrer" aria-label="Instagram Humas"><Instagram/></a><a href="https://wa.me/6285213647620" target="_blank" rel="noreferrer" aria-label="WhatsApp"><Phone/></a></div>
         </div>
         <div className="container footer-bottom"><span>© {new Date().getFullYear()} Asrama Mahasiswa Putra Lanny Jaya.</span><a href="#beranda">Kembali ke atas ↑</a></div>
       </footer>
