@@ -105,6 +105,7 @@ function App() {
   const [session, setSession] = useState(null);
   const [profile, setProfile] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
+  const [profileLoading, setProfileLoading] = useState(false);
 
   const closeMenu = () => setMenuOpen(false);
 
@@ -112,21 +113,25 @@ function App() {
   useEffect(() => {
     let mounted = true;
 
-    async function checkSession() {
-      const { data, error } = await supabase.auth.getSession();
+    async function initializeAuth() {
+      try {
+        const { data, error } = await supabase.auth.getSession();
 
-      if (!mounted) return;
+        if (!mounted) return;
 
-      if (error) {
-        setSession(null);
-      } else {
-        setSession(data.session);
+        if (error) {
+          console.error("Gagal memeriksa sesi:", error);
+          setSession(null);
+        } else {
+          setSession(data.session);
+        }
+      } catch (error) {
+        console.error("Kesalahan autentikasi:", error);
+        if (mounted) setSession(null);
+      } finally {
+        if (mounted) setAuthLoading(false);
       }
-
-      setAuthLoading(false);
     }
-
-    checkSession();
 
     const {
       data: { subscription }
@@ -134,13 +139,15 @@ function App() {
       if (!mounted) return;
 
       setSession(newSession);
-      setAuthLoading(false);
 
       if (!newSession) {
         setProfile(null);
+        setProfileLoading(false);
         setView("home");
       }
     });
+
+    initializeAuth();
 
     return () => {
       mounted = false;
@@ -148,33 +155,64 @@ function App() {
     };
   }, []);
 
-  // Memeriksa hak akses Admin dan Pengurus
+  // Memeriksa profil dan hak akses
   useEffect(() => {
     let active = true;
 
     async function checkProfile() {
+      if (authLoading) return;
+
       if (!session) {
         setProfile(null);
+        setProfileLoading(false);
         return;
       }
 
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("full_name, role")
-        .eq("id", session.user.id)
-        .single();
-
-      if (!active) return;
-
-      if (error || !["admin", "pengurus"].includes(data?.role)) {
-        setProfile(null);
-        setView("home");
-        await supabase.auth.signOut();
+      // Profil sudah diperiksa saat login
+      if (
+        profile &&
+        ["admin", "pengurus"].includes(profile.role)
+      ) {
+        setProfileLoading(false);
+        setView("dashboard");
         return;
       }
 
-      setProfile(data);
-      setView("dashboard");
+      setProfileLoading(true);
+
+      try {
+        const { data, error } = await supabase
+          .from("profiles")
+          .select("full_name, role")
+          .eq("id", session.user.id)
+          .single();
+
+        if (!active) return;
+
+        if (
+          error ||
+          !data ||
+          !["admin", "pengurus"].includes(data.role)
+        ) {
+          console.error("Pemeriksaan profil gagal:", error);
+          setProfile(null);
+          setView("home");
+          await supabase.auth.signOut();
+          return;
+        }
+
+        setProfile(data);
+        setView("dashboard");
+      } catch (error) {
+        console.error("Kesalahan pemeriksaan profil:", error);
+
+        if (active) {
+          setProfile(null);
+          setView("home");
+        }
+      } finally {
+        if (active) setProfileLoading(false);
+      }
     }
 
     checkProfile();
@@ -182,7 +220,7 @@ function App() {
     return () => {
       active = false;
     };
-  }, [session]);
+  }, [session, profile, authLoading]);
 
   // Fungsi keluar dari dashboard
   async function handleLogout() {
@@ -192,12 +230,16 @@ function App() {
     setView("home");
   }
 
-  // Tampilan pemeriksaan sesi
-  if (authLoading) {
+  // Pemeriksaan awal
+  if (authLoading || profileLoading) {
     return (
       <div className="login-page">
         <div className="login-card">
-          <img src="/logo-amplj.png" alt="Logo AMPLJ" className="login-logo" />
+          <img
+            src="/logo-amplj.png"
+            alt="Logo AMPLJ"
+            className="login-logo"
+          />
           <h1>AMPLJ</h1>
           <p>Memeriksa sesi login...</p>
         </div>
@@ -209,9 +251,9 @@ function App() {
   if (view === "login") {
     return (
       <Login
-        onLogin={({ user, profile }) => {
-          setSession({ user });
-          setProfile(profile);
+        onLogin={({ session: newSession, profile: newProfile }) => {
+          setSession(newSession);
+          setProfile(newProfile);
           setView("dashboard");
         }}
         onBack={() => setView("home")}
@@ -268,20 +310,12 @@ function App() {
 
           <nav className={menuOpen ? "nav-links open" : "nav-links"}>
             {navItems.map(([label, id]) => (
-              <a
-                key={id}
-                href={`#${id}`}
-                onClick={closeMenu}
-              >
+              <a key={id} href={`#${id}`} onClick={closeMenu}>
                 {label}
               </a>
             ))}
 
-            <a
-              className="nav-cta"
-              href="#kontak"
-              onClick={closeMenu}
-            >
+            <a className="nav-cta" href="#kontak" onClick={closeMenu}>
               Hubungi Kami <ArrowUpRight size={16} />
             </a>
 
