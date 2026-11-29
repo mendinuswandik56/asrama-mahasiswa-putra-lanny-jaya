@@ -1,3 +1,4 @@
+
 import React, { useState } from "react";
 import { supabase } from "./supabase.js";
 import { LockKeyhole, Mail, Eye, EyeOff } from "lucide-react";
@@ -14,36 +15,45 @@ export default function Login({ onLogin, onBack }) {
     setLoading(true);
     setError("");
 
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email: email.trim(),
-      password
-    });
+    try {
+      const { data, error: loginError } =
+        await supabase.auth.signInWithPassword({
+          email: email.trim(),
+          password
+        });
 
-    if (error) {
-      setError("Email atau password tidak benar.");
+      if (loginError) {
+        throw new Error("Email atau password tidak benar.");
+      }
+
+      const { data: profile, error: profileError } = await supabase
+        .from("profiles")
+        .select("full_name, role")
+        .eq("id", data.user.id)
+        .single();
+
+      if (profileError) {
+        throw new Error(
+          "Gagal membaca profil: " + profileError.message
+        );
+      }
+
+      if (!profile || !["admin", "pengurus"].includes(profile.role)) {
+        await supabase.auth.signOut();
+        throw new Error("Akun ini tidak memiliki akses pengurus.");
+      }
+
+      onLogin({
+        user: data.user,
+        profile,
+        session: data.session
+      });
+
+    } catch (err) {
+      setError(err.message || "Terjadi kesalahan saat login.");
+    } finally {
       setLoading(false);
-      return;
     }
-
-    const { data: profile, error: profileError } = await supabase
-      .from("profiles")
-      .select("full_name, role")
-      .eq("id", data.user.id)
-      .single();
-
-    if (profileError || !["admin", "pengurus"].includes(profile.role)) {
-      await supabase.auth.signOut();
-      setError("Akun ini tidak memiliki akses pengurus.");
-      setLoading(false);
-      return;
-    }
-
-    onLogin({
-      user: data.user,
-      profile
-    });
-
-    setLoading(false);
   }
 
   return (
