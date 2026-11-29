@@ -1,0 +1,200 @@
+import React, { useState } from "react";
+import {
+  Menu, X, ArrowUpRight, ArrowRight, MapPin, Phone, Mail,
+  BookOpen, Users, Home, HeartHandshake, Wifi, Utensils,
+  BedDouble, Dumbbell, ChevronRight, Instagram, Facebook
+} from "lucide-react";
+
+const navItems = [
+  ["Beranda", "beranda"], ["Profil", "profil"], ["Fasilitas", "fasilitas"],
+  ["Kegiatan", "kegiatan"], ["Galeri", "galeri"], ["Pengurus", "pengurus"], ["Kontak", "kontak"]
+];
+
+const facilities = [
+  { icon: BedDouble, title: "Kamar Hunian", desc: "Ruang istirahat untuk mendukung kenyamanan penghuni asrama." },
+  { icon: BookOpen, title: "Ruang Belajar", desc: "Area untuk membaca, berdiskusi, dan mengerjakan tugas bersama." },
+  { icon: Utensils, title: "Dapur Bersama", desc: "Fasilitas memasak dan makan untuk kebutuhan sehari-hari." },
+  { icon: Wifi, title: "Akses Internet", desc: "Dukungan konektivitas untuk mencari referensi dan belajar." },
+  { icon: Users, title: "Ruang Kebersamaan", desc: "Tempat berkumpul, rapat, dan membangun kekeluargaan." },
+  { icon: Dumbbell, title: "Area Aktivitas", desc: "Ruang untuk aktivitas fisik dan kegiatan bersama." }
+];
+
+const activities = [
+  { number: "01", title: "Belajar Bersama", text: "Membangun budaya belajar, saling membantu, dan berbagi pengetahuan." },
+  { number: "02", title: "Ibadah dan Kerohanian", text: "Mempererat iman, karakter, dan nilai-nilai kebersamaan." },
+  { number: "03", title: "Kerja Bakti", text: "Menjaga kebersihan serta menciptakan lingkungan asrama yang nyaman." }
+];
+
+const gallery = [
+  { title: "Lingkungan Asrama", url: "/asrama-lanny-jaya.jpg" },
+  { title: "Ruang Kebersamaan", url: "https://images.unsplash.com/photo-1524758631624-e2822e304c36?auto=format&fit=crop&w=900&q=85" },
+  { title: "Kegiatan Belajar", url: "https://images.unsplash.com/photo-1523580494863-6f3031224c94?auto=format&fit=crop&w=900&q=85" },
+  { title: "Kegiatan Mahasiswa", url: "https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=900&q=85" }
+];
+
+function SectionHeading({ eyebrow, title, description, light = false }) {
+  return <div className={`section-heading ${light ? "light" : ""}`}>
+    <span className="eyebrow">{eyebrow}</span>
+    <h2>{title}</h2>
+    {description && <p>{description}</p>}
+  </div>;
+}
+
+function App() {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [activeImage, setActiveImage] = useState(null);
+  const closeMenu = () => setMenuOpen(false);
+
+  return (
+    <div>
+      <div className="topline">
+        <div className="container topline-inner">
+          <span><MapPin size={14}/> Jayapura, Papua, Indonesia</span>
+          <span className="topline-note">Rumah bersama untuk bertumbuh dan meraih masa depan</span>
+        </div>
+      </div>
+
+      <header className="navbar">
+        <div className="container nav-inner">
+          <a className="brand" href="#beranda" onClick={closeMenu}>
+            <div className="brand-mark">LJ</div>
+            <div><strong>ASRAMA PUTRA</strong><small>LANNY JAYA</small></div>
+          </a>
+          <button className="mobile-toggle" aria-label="Buka menu" onClick={() => setMenuOpen(!menuOpen)}>
+            {menuOpen ? <X/> : <Menu/>}
+          </button>
+          <nav className={menuOpen ? "nav-links open" : "nav-links"}>
+            {navItems.map(([label, id]) => <a key={id} href={`#${id}`} onClick={closeMenu}>{label}</a>)}
+            <a className="nav-cta" href="#kontak" onClick={closeMenu}>Hubungi Kami <ArrowUpRight size={16}/></a>
+          </nav>
+        </div>
+      </header>
+
+      <main>
+        <section className="hero" id="beranda">
+          <div className="hero-overlay"/>
+          <div className="container hero-content">
+            <span className="hero-tag"><span/> IDENTITAS • PERSAUDARAAN • MASA DEPAN</span>
+            <h1>Tempat Bertumbuh,<br/><em>Rumah untuk</em> Masa Depan.</h1>
+            <p>Selamat datang di Asrama Mahasiswa Putra Lanny Jaya. Ruang untuk belajar, membangun karakter, dan mempererat persaudaraan mahasiswa Lanny Jaya di Jayapura.</p>
+            <div className="hero-actions">
+              <a className="button button-gold" href="#profil">Jelajahi Asrama <ArrowRight size={17}/></a>
+              <a className="button button-outline" href="#kontak">Informasi Pendaftaran</a>
+            </div>
+            <div className="hero-foot"><span>01 / 04</span><span className="hero-line"/></div>
+          </div>
+          <div className="hero-stamp"><span>BERSAMA</span><strong>LANNY<br/>JAYA</strong><span>PAPUA · INDONESIA</span></div>
+        </section>
+
+        <section className="intro section-pad" id="profil">
+          <div className="container intro-grid">
+            <div className="intro-visual">
+              <img src="/asrama-lanny-jaya.jpg" alt="Ilustrasi bangunan hunian" />
+              <div className="visual-caption"><span className="caption-mark">LJ</span><div><b>ASRAMA MAHASISWA</b><small>PUTRA LANNY JAYA</small></div></div>
+            </div>
+            <div className="intro-copy">
+              <SectionHeading eyebrow="MENGENAL KAMI" title="Lebih dari sekadar tempat tinggal." description="Asrama sebagai rumah kedua, tempat membangun kebersamaan dan mempersiapkan masa depan."/>
+              <p className="body-copy">Asrama Mahasiswa Putra Lanny Jaya merupakan tempat tinggal dan wadah pembinaan bagi mahasiswa asal Kabupaten Lanny Jaya yang sedang menempuh pendidikan. Di sini, mahasiswa diharapkan dapat saling mendukung dalam proses belajar, mengembangkan potensi, serta menjaga nilai persaudaraan dan budaya.</p>
+              <div className="values">
+                <div><HeartHandshake/><b>Kekeluargaan</b><small>Menjaga persaudaraan dan saling peduli.</small></div>
+                <div><BookOpen/><b>Pengembangan Diri</b><small>Mendorong semangat belajar dan berprestasi.</small></div>
+              </div>
+              <a className="text-link" href="#kegiatan">Kenali kegiatan kami <ArrowUpRight size={17}/></a>
+            </div>
+          </div>
+        </section>
+
+        <section className="mission-band">
+          <div className="container mission-inner">
+            <div><span className="eyebrow">ARAH DAN TUJUAN</span><h2>Bertumbuh bersama,<br/><em>melangkah lebih jauh.</em></h2></div>
+            <p>Menjadi lingkungan yang mendukung kehidupan mahasiswa yang disiplin, mandiri, berkarakter, dan memiliki semangat untuk berkontribusi bagi daerah serta masyarakat.</p>
+          </div>
+        </section>
+
+        <section className="section-pad facilities" id="fasilitas">
+          <div className="container">
+            <SectionHeading eyebrow="LINGKUNGAN ASRAMA" title="Fasilitas untuk mendukung keseharian." description="Kenali fasilitas yang dapat menunjang aktivitas, kenyamanan, dan proses belajar penghuni."/>
+            <div className="facility-grid">
+              {facilities.map(({icon: Icon, title, desc}, i) => <article className="facility-card" key={title}>
+                <div className="facility-top"><span>0{i+1}</span><Icon size={25}/></div>
+                <h3>{title}</h3><p>{desc}</p><span className="card-rule"/>
+              </article>)}
+            </div>
+            <p className="small-note">*Daftar fasilitas di atas merupakan contoh dan perlu disesuaikan dengan kondisi asrama sebenarnya.</p>
+          </div>
+        </section>
+
+        <section className="activities section-pad" id="kegiatan">
+          <div className="container activities-grid">
+            <div className="activities-intro">
+              <SectionHeading eyebrow="KEHIDUPAN MAHASISWA" title="Ruang untuk saling menguatkan." description="Kegiatan positif menjadi bagian penting dalam membangun karakter, kedisiplinan, dan rasa kekeluargaan."/>
+              <a className="button button-dark" href="#galeri">Lihat Galeri <ArrowRight size={17}/></a>
+            </div>
+            <div className="activity-list">
+              {activities.map(a => <article className="activity-item" key={a.number}>
+                <span>{a.number}</span><div><h3>{a.title}</h3><p>{a.text}</p></div><ChevronRight/>
+              </article>)}
+            </div>
+          </div>
+        </section>
+
+        <section className="gallery-section section-pad" id="galeri">
+          <div className="container">
+            <div className="gallery-heading"><SectionHeading eyebrow="CERITA KAMI" title="Galeri asrama." description="Dokumentasi lingkungan dan aktivitas mahasiswa. Ganti foto contoh ini dengan dokumentasi asli asrama."/></div>
+            <div className="gallery-grid">
+              {gallery.map((item, i) => <button className={`gallery-item gallery-${i+1}`} key={item.title} onClick={() => setActiveImage(item)}>
+                <img src={item.url} alt={item.title}/><span>{item.title}<ArrowUpRight size={17}/></span>
+              </button>)}
+            </div>
+          </div>
+        </section>
+
+        <section className="leaders section-pad" id="pengurus">
+          <div className="container leaders-inner">
+            <div><SectionHeading eyebrow="PENGELOLA ASRAMA" title="Berkenalan dengan pengurus." description="Pengurus berperan membantu mengelola kegiatan dan menjaga kehidupan asrama berjalan dengan baik."/></div>
+            <div className="leader-card">
+              <div className="leader-avatar">LJ</div>
+              <div><span className="eyebrow">STRUKTUR KEPENGURUSAN</span><h3>Pengurus Asrama</h3><p>Ketua • Wakil Ketua • Sekretaris • Bendahara • Bidang-bidang</p><small>Nama dan foto pengurus dapat ditambahkan setelah data resmi tersedia.</small></div>
+            </div>
+          </div>
+        </section>
+
+        <section className="contact-section section-pad" id="kontak">
+          <div className="container contact-grid">
+            <div><SectionHeading eyebrow="MARI TERHUBUNG" title="Ada yang ingin ditanyakan?" description="Hubungi pengurus untuk memperoleh informasi lebih lanjut mengenai asrama dan pendaftaran penghuni baru." light/>
+              <div className="contact-details">
+                <div><MapPin/><span><b>Alamat Asrama</b><small>Tambahkan alamat lengkap asrama, Jayapura, Papua.</small></span></div>
+                <div><Phone/><span><b>WhatsApp Pengurus</b><small>Tambahkan nomor WhatsApp resmi.</small></span></div>
+                <div><Mail/><span><b>Email</b><small>Tambahkan alamat email resmi jika tersedia.</small></span></div>
+              </div>
+            </div>
+            <div className="contact-panel">
+              <span className="eyebrow">INFORMASI PENDAFTARAN</span>
+              <h3>Ingin menjadi bagian dari keluarga asrama?</h3>
+              <p>Silakan hubungi pengurus untuk mengetahui persyaratan, jadwal, dan prosedur pendaftaran terbaru.</p>
+              <a className="button button-gold" href="https://wa.me/" target="_blank" rel="noreferrer">Hubungi via WhatsApp <ArrowUpRight size={17}/></a>
+              <small>Ganti tautan WhatsApp dengan nomor resmi pengurus sebelum website dipublikasikan.</small>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer className="footer">
+        <div className="container footer-main">
+          <a className="brand brand-footer" href="#beranda"><div className="brand-mark">LJ</div><div><strong>ASRAMA PUTRA</strong><small>LANNY JAYA</small></div></a>
+          <p>Rumah bersama untuk bertumbuh, belajar, dan meraih masa depan.</p>
+          <div className="footer-social"><a href="#kontak" aria-label="Instagram"><Instagram/></a><a href="#kontak" aria-label="Facebook"><Facebook/></a></div>
+        </div>
+        <div className="container footer-bottom"><span>© {new Date().getFullYear()} Asrama Mahasiswa Putra Lanny Jaya.</span><a href="#beranda">Kembali ke atas ↑</a></div>
+      </footer>
+
+      {activeImage && <div className="lightbox" role="dialog" aria-modal="true" onClick={() => setActiveImage(null)}>
+        <button aria-label="Tutup gambar" onClick={() => setActiveImage(null)}><X/></button>
+        <img src={activeImage.url} alt={activeImage.title}/>
+        <span>{activeImage.title}</span>
+      </div>}
+    </div>
+  );
+}
+
+export default App;
