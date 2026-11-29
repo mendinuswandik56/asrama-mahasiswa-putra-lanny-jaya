@@ -1525,3 +1525,33 @@
     padding: 22px;
   }
 }
+
+.announcement-public-image,
+.announcement-public-video,
+.announcement-video-frame {
+  display: block;
+  width: 100%;
+  max-height: 480px;
+  aspect-ratio: 16 / 9;
+  margin: 18px 0;
+  border-radius: 12px;
+  background: #eee;
+}
+
+.announcement-public-image {
+  height: auto;
+  object-fit: cover;
+}
+
+.announcement-public-video {
+  object-fit: contain;
+}
+
+.announcement-video-frame {
+  border: 0;
+}
+
+.announcement-card-content {
+  white-space: pre-wrap;
+  line-height: 1.7;
+}
