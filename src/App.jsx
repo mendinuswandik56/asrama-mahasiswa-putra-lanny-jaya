@@ -89,6 +89,62 @@ const leaders = [
   { name: "Ifan Wenda", role: "Wakil Bendahara I" }
 ];
 
+// Mengubah tautan YouTube atau Vimeo menjadi URL embed.
+function getVideoEmbedUrl(url) {
+  if (!url) return null;
+
+  try {
+    const parsed = new URL(url);
+    const host = parsed.hostname.replace(/^www\./, "");
+
+    if (host === "youtu.be") {
+      const videoId = parsed.pathname.split("/").filter(Boolean)[0];
+      return videoId
+        ? `https://www.youtube.com/embed/${videoId}`
+        : null;
+    }
+
+    if (
+      host === "youtube.com" ||
+      host === "m.youtube.com" ||
+      host === "youtube-nocookie.com"
+    ) {
+      if (parsed.pathname === "/watch") {
+        const videoId = parsed.searchParams.get("v");
+        return videoId
+          ? `https://www.youtube.com/embed/${videoId}`
+          : null;
+      }
+
+      if (parsed.pathname.startsWith("/embed/")) {
+        return url;
+      }
+
+      if (parsed.pathname.startsWith("/shorts/")) {
+        const videoId = parsed.pathname.split("/")[2];
+        return videoId
+          ? `https://www.youtube.com/embed/${videoId}`
+          : null;
+      }
+    }
+
+    if (host === "vimeo.com") {
+      const videoId = parsed.pathname.split("/").filter(Boolean)[0];
+      return videoId && /^\d+$/.test(videoId)
+        ? `https://player.vimeo.com/video/${videoId}`
+        : null;
+    }
+
+    if (host === "player.vimeo.com") {
+      return url;
+    }
+
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 function SectionHeading({ eyebrow, title, description, light = false }) {
   return (
     <div className={`section-heading ${light ? "light" : ""}`}>
@@ -97,6 +153,54 @@ function SectionHeading({ eyebrow, title, description, light = false }) {
       {description && <p>{description}</p>}
     </div>
   );
+}
+
+function AnnouncementMedia({ item }) {
+  if (!item.media_url || item.media_type === "none") {
+    return null;
+  }
+
+  if (item.media_type === "image") {
+    return (
+      <img
+        className="announcement-public-image"
+        src={item.media_url}
+        alt={item.title || "Foto pengumuman AMPLJ"}
+        loading="lazy"
+      />
+    );
+  }
+
+  if (item.media_type === "video") {
+    const embedUrl = getVideoEmbedUrl(item.media_url);
+
+    if (embedUrl) {
+      return (
+        <iframe
+          className="announcement-video-frame"
+          src={embedUrl}
+          title={item.title || "Video pengumuman AMPLJ"}
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          allowFullScreen
+          loading="lazy"
+        />
+      );
+    }
+
+    return (
+      <video
+        className="announcement-public-video"
+        src={item.media_url}
+        controls
+        playsInline
+        preload="metadata"
+      >
+        Browser tidak mendukung pemutaran video.
+      </video>
+    );
+  }
+
+  return null;
 }
 
 function App() {
@@ -140,7 +244,7 @@ function App() {
 
         const { data, error } = await supabase
           .from("announcements")
-          .select("id, title, content, created_at")
+          .select("id, title, content, media_type, media_source, media_url, created_at")
           .eq("is_published", true)
           .order("created_at", { ascending: false });
 
@@ -166,7 +270,6 @@ function App() {
 
     loadAnnouncements();
 
-    // Memperbarui pengumuman setiap 60 detik
     const refreshInterval = setInterval(loadAnnouncements, 60000);
 
     return () => {
@@ -552,8 +655,13 @@ function App() {
                       </span>
                     </div>
 
+                    <AnnouncementMedia item={item} />
+
                     <h3>{item.title}</h3>
-                    <p>{item.content}</p>
+
+                    <p className="announcement-card-content">
+                      {item.content}
+                    </p>
                   </article>
                 ))}
               </div>
@@ -1026,7 +1134,7 @@ function App() {
               </a>
 
               <small>
-                Kontak mengikuti poster dokumentasi pengurus AMPLJ 2026/2027.
+                Kontak mengikuti informasi pengurus AMPLJ 2026/2027.
               </small>
             </div>
           </div>
