@@ -688,3 +688,173 @@
     padding: 11px 8px;
   }
 }
+
+/* =====================================
+   FORMULIR PENDAFTARAN MAHASISWA
+===================================== */
+
+.registration-section {
+  background: #f4f0e8;
+}
+
+.registration-layout {
+  display: grid;
+  grid-template-columns: 0.9fr 1.1fr;
+  gap: 65px;
+  align-items: start;
+}
+
+.registration-intro {
+  padding-top: 20px;
+}
+
+.registration-info {
+  display: flex;
+  gap: 17px;
+  margin-top: 28px;
+  padding: 20px 0;
+  border-bottom: 1px solid rgba(53, 16, 24, 0.15);
+  color: #681d2a;
+}
+
+.registration-info svg {
+  flex-shrink: 0;
+}
+
+.registration-info b {
+  display: block;
+  margin-bottom: 7px;
+  color: #351018;
+}
+
+.registration-info p {
+  margin: 0;
+  color: #74666a;
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.public-registration-form {
+  background: #ffffff;
+  padding: 38px;
+  border-radius: 5px;
+  box-shadow: 0 15px 45px rgba(53, 16, 24, 0.07);
+}
+
+.form-heading {
+  margin-bottom: 28px;
+}
+
+.form-heading h3 {
+  margin: 10px 0;
+  color: #351018;
+  font-family: "Playfair Display", serif;
+  font-size: 29px;
+}
+
+.form-heading p {
+  color: #74666a;
+  font-size: 14px;
+}
+
+.public-registration-form label {
+  display: block;
+  margin-bottom: 19px;
+  color: #351018;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.public-registration-form input,
+.public-registration-form textarea {
+  display: block;
+  width: 100%;
+  margin-top: 9px;
+  padding: 14px 15px;
+  border: 1px solid #e4dce0;
+  border-radius: 3px;
+  background: #fff;
+  color: #351018;
+  font-family: inherit;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  box-sizing: border-box;
+}
+
+.public-registration-form input:focus,
+.public-registration-form textarea:focus {
+  border-color: #681d2a;
+  box-shadow: 0 0 0 3px rgba(104, 29, 42, 0.08);
+}
+
+.public-registration-form textarea {
+  resize: vertical;
+  min-height: 110px;
+}
+
+.public-registration-form input::placeholder,
+.public-registration-form textarea::placeholder {
+  color: #aaa0a3;
+  font-weight: 400;
+}
+
+.registration-submit {
+  width: 100%;
+  justify-content: center;
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.registration-submit:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.registration-message {
+  padding: 14px 16px;
+  margin-bottom: 18px;
+  border-radius: 3px;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.registration-message.success {
+  color: #17633b;
+  background: #e9f6ee;
+  border: 1px solid #b9e2c8;
+}
+
+.registration-message.error {
+  color: #a32232;
+  background: #fff0f0;
+  border: 1px solid #f0caca;
+}
+
+.registration-disclaimer {
+  display: block;
+  margin-top: 15px;
+  color: #887d80;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+@media (max-width: 768px) {
+  .registration-layout {
+    grid-template-columns: 1fr;
+    gap: 35px;
+  }
+
+  .registration-intro {
+    padding-top: 0;
+  }
+
+  .public-registration-form {
+    padding: 25px 20px;
+  }
+
+  .form-heading h3 {
+    font-size: 25px;
+  }
+}
