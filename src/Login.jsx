@@ -1,6 +1,4 @@
-
-
-import { useState } from "react";
+import React, { useState } from "react";
 import { supabase } from "./supabase.js";
 import { LockKeyhole, Mail, Eye, EyeOff } from "lucide-react";
 
