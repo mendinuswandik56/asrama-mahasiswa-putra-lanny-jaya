@@ -3,7 +3,8 @@ import React, { useState, useEffect } from "react";
 import {
   Menu, X, ArrowUpRight, ArrowRight, MapPin, Phone, Mail,
   BookOpen, Users, HeartHandshake, Wifi, Utensils,
-  BedDouble, Dumbbell, ChevronRight, Instagram
+  BedDouble, Dumbbell, ChevronRight, Instagram,
+  Share2, MessageCircle, Send
 } from "lucide-react";
 
 import { supabase } from "./supabase.js";
@@ -89,7 +90,7 @@ const leaders = [
   { name: "Ifan Wenda", role: "Wakil Bendahara I" }
 ];
 
-// Mengubah tautan YouTube atau Vimeo menjadi URL embed.
+// MENGUBAH TAUTAN YOUTUBE ATAU VIMEO MENJADI URL EMBED
 function getVideoEmbedUrl(url) {
   if (!url) return null;
 
@@ -99,6 +100,7 @@ function getVideoEmbedUrl(url) {
 
     if (host === "youtu.be") {
       const videoId = parsed.pathname.split("/").filter(Boolean)[0];
+
       return videoId
         ? `https://www.youtube.com/embed/${videoId}`
         : null;
@@ -111,6 +113,7 @@ function getVideoEmbedUrl(url) {
     ) {
       if (parsed.pathname === "/watch") {
         const videoId = parsed.searchParams.get("v");
+
         return videoId
           ? `https://www.youtube.com/embed/${videoId}`
           : null;
@@ -122,6 +125,7 @@ function getVideoEmbedUrl(url) {
 
       if (parsed.pathname.startsWith("/shorts/")) {
         const videoId = parsed.pathname.split("/")[2];
+
         return videoId
           ? `https://www.youtube.com/embed/${videoId}`
           : null;
@@ -130,6 +134,7 @@ function getVideoEmbedUrl(url) {
 
     if (host === "vimeo.com") {
       const videoId = parsed.pathname.split("/").filter(Boolean)[0];
+
       return videoId && /^\d+$/.test(videoId)
         ? `https://player.vimeo.com/video/${videoId}`
         : null;
@@ -145,7 +150,12 @@ function getVideoEmbedUrl(url) {
   }
 }
 
-function SectionHeading({ eyebrow, title, description, light = false }) {
+function SectionHeading({
+  eyebrow,
+  title,
+  description,
+  light = false
+}) {
   return (
     <div className={`section-heading ${light ? "light" : ""}`}>
       <span className="eyebrow">{eyebrow}</span>
@@ -155,6 +165,7 @@ function SectionHeading({ eyebrow, title, description, light = false }) {
   );
 }
 
+// MEDIA PENGUMUMAN
 function AnnouncementMedia({ item }) {
   if (!item.media_url || item.media_type === "none") {
     return null;
@@ -207,6 +218,7 @@ function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeImage, setActiveImage] = useState(null);
 
+  // FORM PENDAFTARAN
   const [registrationForm, setRegistrationForm] = useState({
     full_name: "",
     nim: "",
@@ -225,6 +237,14 @@ function App() {
   const [announcementLoading, setAnnouncementLoading] = useState(true);
   const [announcementError, setAnnouncementError] = useState("");
 
+  // STATE KOMENTAR
+  const [announcementComments, setAnnouncementComments] = useState({});
+  const [commentOpen, setCommentOpen] = useState({});
+  const [commentForms, setCommentForms] = useState({});
+  const [commentLoading, setCommentLoading] = useState({});
+  const [commentErrors, setCommentErrors] = useState({});
+
+  // STATE AUTENTIKASI
   const [view, setView] = useState("home");
   const [session, setSession] = useState(null);
   const [profile, setProfile] = useState(null);
@@ -233,18 +253,20 @@ function App() {
 
   const closeMenu = () => setMenuOpen(false);
 
+  // =====================================
   // MENGAMBIL PENGUMUMAN DARI SUPABASE
+  // =====================================
+
   useEffect(() => {
     let mounted = true;
 
     async function loadAnnouncements() {
       try {
-        setAnnouncementLoading(true);
-        setAnnouncementError("");
-
         const { data, error } = await supabase
           .from("announcements")
-          .select("id, title, content, media_type, media_source, media_url, created_at")
+          .select(
+            "id, title, content, media_type, media_source, media_url, created_at"
+          )
           .eq("is_published", true)
           .order("created_at", { ascending: false });
 
@@ -252,13 +274,14 @@ function App() {
 
         if (mounted) {
           setAnnouncements(data || []);
+          setAnnouncementError("");
         }
       } catch (error) {
         console.error("Gagal mengambil pengumuman:", error);
 
         if (mounted) {
           setAnnouncementError(
-            "Pengumuman belum dapat dimuat. Silakan coba kembali nanti."
+            "Pengumuman belum dapat dimuat. Silakan muat ulang halaman."
           );
         }
       } finally {
@@ -270,15 +293,201 @@ function App() {
 
     loadAnnouncements();
 
-    const refreshInterval = setInterval(loadAnnouncements, 60000);
-
     return () => {
       mounted = false;
-      clearInterval(refreshInterval);
     };
   }, []);
 
-  // MENGIRIM PENDAFTARAN MAHASISWA KE SUPABASE
+  // =====================================
+  // MEMBAGIKAN PENGUMUMAN
+  // =====================================
+
+  async function handleShareAnnouncement(item) {
+    const announcementUrl =
+      `${window.location.origin}${window.location.pathname}#pengumuman-${item.id}`;
+
+    const shareText =
+      `${item.title}\n\n${item.content}\n\nInformasi resmi AMPLJ:\n${announcementUrl}`;
+
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: item.title,
+          text: item.content,
+          url: announcementUrl
+        });
+      } catch (error) {
+        if (error.name !== "AbortError") {
+          console.error("Gagal membagikan:", error);
+        }
+      }
+    } else {
+      const whatsappUrl =
+        `https://wa.me/?text=${encodeURIComponent(shareText)}`;
+
+      window.open(
+        whatsappUrl,
+        "_blank",
+        "noopener,noreferrer"
+      );
+    }
+  }
+
+  // =====================================
+  // MEMUAT KOMENTAR PENGUMUMAN
+  // =====================================
+
+  async function loadAnnouncementComments(announcementId) {
+    const id = String(announcementId);
+
+    try {
+      setCommentLoading((previous) => ({
+        ...previous,
+        [id]: true
+      }));
+
+      setCommentErrors((previous) => ({
+        ...previous,
+        [id]: ""
+      }));
+
+      const { data, error } = await supabase
+        .from("announcement_comments")
+        .select(
+          "id, announcement_id, commenter_name, content, created_at"
+        )
+        .eq("announcement_id", id)
+        .eq("is_approved", true)
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+
+      setAnnouncementComments((previous) => ({
+        ...previous,
+        [id]: data || []
+      }));
+    } catch (error) {
+      console.error("Gagal mengambil komentar:", error);
+
+      setCommentErrors((previous) => ({
+        ...previous,
+        [id]: "Komentar belum dapat dimuat. Silakan coba lagi."
+      }));
+    } finally {
+      setCommentLoading((previous) => ({
+        ...previous,
+        [id]: false
+      }));
+    }
+  }
+
+  // =====================================
+  // MEMBUKA DAN MENUTUP KOMENTAR
+  // =====================================
+
+  async function toggleAnnouncementComments(announcementId) {
+    const id = String(announcementId);
+    const willOpen = !commentOpen[id];
+
+    setCommentOpen((previous) => ({
+      ...previous,
+      [id]: willOpen
+    }));
+
+    if (willOpen && !announcementComments[id]) {
+      await loadAnnouncementComments(id);
+    }
+  }
+
+  // =====================================
+  // MENGIRIM KOMENTAR
+  // =====================================
+
+  async function handleCommentSubmit(e, item) {
+    e.preventDefault();
+
+    const id = String(item.id);
+
+    const form = commentForms[id] || {
+      name: "",
+      content: ""
+    };
+
+    const name = form.name.trim();
+    const content = form.content.trim();
+
+    if (name.length < 2 || name.length > 80) {
+      setCommentErrors((previous) => ({
+        ...previous,
+        [id]: "Nama harus terdiri dari 2 sampai 80 karakter."
+      }));
+      return;
+    }
+
+    if (content.length < 2 || content.length > 1000) {
+      setCommentErrors((previous) => ({
+        ...previous,
+        [id]: "Komentar harus terdiri dari 2 sampai 1.000 karakter."
+      }));
+      return;
+    }
+
+    try {
+      setCommentLoading((previous) => ({
+        ...previous,
+        [id]: true
+      }));
+
+      setCommentErrors((previous) => ({
+        ...previous,
+        [id]: ""
+      }));
+
+      const { data, error } = await supabase
+        .from("announcement_comments")
+        .insert({
+          announcement_id: id,
+          commenter_name: name,
+          content: content
+        })
+        .select(
+          "id, announcement_id, commenter_name, content, created_at"
+        )
+        .single();
+
+      if (error) throw error;
+
+      setAnnouncementComments((previous) => ({
+        ...previous,
+        [id]: [data, ...(previous[id] || [])]
+      }));
+
+      setCommentForms((previous) => ({
+        ...previous,
+        [id]: {
+          name: "",
+          content: ""
+        }
+      }));
+    } catch (error) {
+      console.error("Gagal mengirim komentar:", error);
+
+      setCommentErrors((previous) => ({
+        ...previous,
+        [id]: "Komentar gagal dikirim: " + error.message
+      }));
+    } finally {
+      setCommentLoading((previous) => ({
+        ...previous,
+        [id]: false
+      }));
+    }
+  }
+
+  // =====================================
+  // MENGIRIM PENDAFTARAN MAHASISWA
+  // =====================================
+
   async function handleRegistration(e) {
     e.preventDefault();
 
@@ -303,6 +512,7 @@ function App() {
       if (error) throw error;
 
       setRegistrationSuccess(true);
+
       setRegistrationMessage(
         "Pendaftaran berhasil dikirim! Silakan menunggu verifikasi dari pengurus AMPLJ."
       );
@@ -319,6 +529,7 @@ function App() {
       console.error("Pendaftaran gagal:", error);
 
       setRegistrationSuccess(false);
+
       setRegistrationMessage(
         "Pendaftaran gagal dikirim: " + error.message
       );
@@ -327,7 +538,10 @@ function App() {
     }
   }
 
+  // =====================================
   // MEMERIKSA SESI LOGIN SUPABASE
+  // =====================================
+
   useEffect(() => {
     let mounted = true;
 
@@ -345,9 +559,14 @@ function App() {
         }
       } catch (error) {
         console.error("Kesalahan autentikasi:", error);
-        if (mounted) setSession(null);
+
+        if (mounted) {
+          setSession(null);
+        }
       } finally {
-        if (mounted) setAuthLoading(false);
+        if (mounted) {
+          setAuthLoading(false);
+        }
       }
     }
 
@@ -381,7 +600,10 @@ function App() {
     };
   }, []);
 
+  // =====================================
   // MEMERIKSA PROFIL DAN HAK AKSES
+  // =====================================
+
   useEffect(() => {
     let active = true;
 
@@ -420,8 +642,10 @@ function App() {
           !["admin", "pengurus"].includes(data.role)
         ) {
           console.error("Pemeriksaan profil gagal:", error);
+
           setProfile(null);
           setView("home");
+
           await supabase.auth.signOut();
           return;
         }
@@ -436,7 +660,9 @@ function App() {
           setView("home");
         }
       } finally {
-        if (active) setProfileLoading(false);
+        if (active) {
+          setProfileLoading(false);
+        }
       }
     }
 
@@ -447,15 +673,22 @@ function App() {
     };
   }, [session, profile, authLoading]);
 
-  // FUNGSI KELUAR DARI DASHBOARD
+  // =====================================
+  // KELUAR DARI DASHBOARD
+  // =====================================
+
   async function handleLogout() {
     await supabase.auth.signOut();
+
     setSession(null);
     setProfile(null);
     setView("home");
   }
 
+  // =====================================
   // PEMERIKSAAN AWAL
+  // =====================================
+
   if (authLoading || profileLoading) {
     return (
       <div className="login-page">
@@ -472,7 +705,10 @@ function App() {
     );
   }
 
+  // =====================================
   // HALAMAN LOGIN PENGURUS
+  // =====================================
+
   if (view === "login") {
     return (
       <Login
@@ -486,7 +722,10 @@ function App() {
     );
   }
 
+  // =====================================
   // HALAMAN DASHBOARD
+  // =====================================
+
   if (view === "dashboard" && session && profile) {
     return (
       <Dashboard
@@ -497,28 +736,39 @@ function App() {
     );
   }
 
+  // =====================================
   // WEBSITE UTAMA AMPLJ
+  // =====================================
+
   return (
     <div>
+      {/* TOPLINE */}
       <div className="topline">
         <div className="container topline-inner">
           <span>
             <MapPin size={14} /> Jayapura, Papua, Indonesia
           </span>
+
           <span className="topline-note">
             Rumah bersama untuk bertumbuh dan meraih masa depan
           </span>
         </div>
       </div>
 
+      {/* NAVBAR */}
       <header className="navbar">
         <div className="container nav-inner">
-          <a className="brand" href="#beranda" onClick={closeMenu}>
+          <a
+            className="brand"
+            href="#beranda"
+            onClick={closeMenu}
+          >
             <img
               className="brand-logo"
               src="/logo-amplj.png"
               alt="Logo AMPLJ"
             />
+
             <div>
               <strong>ASRAMA PUTRA</strong>
               <small>LANNY JAYA</small>
@@ -535,12 +785,20 @@ function App() {
 
           <nav className={menuOpen ? "nav-links open" : "nav-links"}>
             {navItems.map(([label, id]) => (
-              <a key={id} href={`#${id}`} onClick={closeMenu}>
+              <a
+                key={id}
+                href={`#${id}`}
+                onClick={closeMenu}
+              >
                 {label}
               </a>
             ))}
 
-            <a className="nav-cta" href="#kontak" onClick={closeMenu}>
+            <a
+              className="nav-cta"
+              href="#kontak"
+              onClick={closeMenu}
+            >
               Hubungi Kami <ArrowUpRight size={16} />
             </a>
 
@@ -599,11 +857,13 @@ function App() {
 
           <div className="hero-stamp">
             <span>BERSAMA</span>
+
             <strong>
               LANNY
               <br />
               JAYA
             </strong>
+
             <span>PAPUA · INDONESIA</span>
           </div>
         </section>
@@ -620,51 +880,214 @@ function App() {
               description="Informasi dan pemberitahuan resmi dari pengurus Asrama Mahasiswa Putra Lanny Jaya."
             />
 
-            {announcementLoading ? (
+            {announcementLoading && announcements.length === 0 ? (
               <p className="announcement-status">
                 Memuat pengumuman...
               </p>
-            ) : announcementError ? (
-              <p className="announcement-status">
-                {announcementError}
-              </p>
             ) : announcements.length === 0 ? (
               <p className="announcement-status">
-                Belum ada pengumuman yang diterbitkan.
+                {announcementError ||
+                  "Belum ada pengumuman yang diterbitkan."}
               </p>
             ) : (
-              <div className="announcement-grid">
-                {announcements.map((item) => (
-                  <article className="announcement-card" key={item.id}>
-                    <div className="announcement-card-top">
-                      <span className="announcement-label">
-                        PENGUMUMAN AMPLJ
-                      </span>
+              <>
+                {announcementError && (
+                  <p className="announcement-status announcement-warning">
+                    {announcementError}
+                  </p>
+                )}
 
-                      <span className="announcement-date">
-                        {item.created_at
-                          ? new Date(item.created_at).toLocaleDateString(
-                              "id-ID",
-                              {
-                                day: "numeric",
-                                month: "long",
-                                year: "numeric"
+                <div className="announcement-grid">
+                  {announcements.map((item) => {
+                    const id = String(item.id);
+
+                    const comments =
+                      announcementComments[id] || [];
+
+                    const form = commentForms[id] || {
+                      name: "",
+                      content: ""
+                    };
+
+                    return (
+                      <article
+                        className="announcement-card"
+                        key={item.id}
+                        id={`pengumuman-${item.id}`}
+                      >
+                        <div className="announcement-card-top">
+                          <span className="announcement-label">
+                            PENGUMUMAN AMPLJ
+                          </span>
+
+                          <span className="announcement-date">
+                            {item.created_at
+                              ? new Date(
+                                  item.created_at
+                                ).toLocaleDateString("id-ID", {
+                                  day: "numeric",
+                                  month: "long",
+                                  year: "numeric"
+                                })
+                              : ""}
+                          </span>
+                        </div>
+
+                        <AnnouncementMedia item={item} />
+
+                        <h3>{item.title}</h3>
+
+                        <p className="announcement-card-content">
+                          {item.content}
+                        </p>
+
+                        {/* TOMBOL BAGIKAN DAN KOMENTAR */}
+                        <div className="announcement-actions">
+                          <button
+                            type="button"
+                            className="announcement-action-button"
+                            onClick={() =>
+                              handleShareAnnouncement(item)
+                            }
+                          >
+                            <Share2 size={17} />
+                            Bagikan
+                          </button>
+
+                          <button
+                            type="button"
+                            className="announcement-action-button"
+                            onClick={() =>
+                              toggleAnnouncementComments(item.id)
+                            }
+                          >
+                            <MessageCircle size={17} />
+                            Komentar ({comments.length})
+                          </button>
+                        </div>
+
+                        {/* AREA KOMENTAR */}
+                        {commentOpen[id] && (
+                          <div className="announcement-comments">
+                            <h4>
+                              <MessageCircle size={18} />
+                              Komentar Pengunjung
+                            </h4>
+
+                            <form
+                              className="announcement-comment-form"
+                              onSubmit={(e) =>
+                                handleCommentSubmit(e, item)
                               }
-                            )
-                          : ""}
-                      </span>
-                    </div>
+                            >
+                              <input
+                                type="text"
+                                placeholder="Nama kamu"
+                                maxLength={80}
+                                value={form.name}
+                                onChange={(e) =>
+                                  setCommentForms((previous) => ({
+                                    ...previous,
+                                    [id]: {
+                                      ...form,
+                                      name: e.target.value
+                                    }
+                                  }))
+                                }
+                                required
+                              />
 
-                    <AnnouncementMedia item={item} />
+                              <textarea
+                                rows="3"
+                                placeholder="Tulis komentar..."
+                                maxLength={1000}
+                                value={form.content}
+                                onChange={(e) =>
+                                  setCommentForms((previous) => ({
+                                    ...previous,
+                                    [id]: {
+                                      ...form,
+                                      content: e.target.value
+                                    }
+                                  }))
+                                }
+                                required
+                              />
 
-                    <h3>{item.title}</h3>
+                              <button
+                                type="submit"
+                                className="announcement-send-button"
+                                disabled={!!commentLoading[id]}
+                              >
+                                <Send size={16} />
 
-                    <p className="announcement-card-content">
-                      {item.content}
-                    </p>
-                  </article>
-                ))}
-              </div>
+                                {commentLoading[id]
+                                  ? "Mengirim..."
+                                  : "Kirim Komentar"}
+                              </button>
+                            </form>
+
+                            {commentErrors[id] && (
+                              <p className="announcement-comment-error">
+                                {commentErrors[id]}
+                              </p>
+                            )}
+
+                            {commentLoading[id] &&
+                            comments.length === 0 ? (
+                              <p className="announcement-comment-empty">
+                                Memuat komentar...
+                              </p>
+                            ) : comments.length === 0 ? (
+                              <p className="announcement-comment-empty">
+                                Belum ada komentar. Jadilah yang pertama!
+                              </p>
+                            ) : (
+                              <div className="announcement-comment-list">
+                                {comments.map((comment) => (
+                                  <div
+                                    className="announcement-comment-item"
+                                    key={comment.id}
+                                  >
+                                    <div className="announcement-comment-avatar">
+                                      {comment.commenter_name
+                                        .charAt(0)
+                                        .toUpperCase()}
+                                    </div>
+
+                                    <div className="announcement-comment-body">
+                                      <div className="announcement-comment-meta">
+                                        <strong>
+                                          {comment.commenter_name}
+                                        </strong>
+
+                                        <small>
+                                          {new Date(
+                                            comment.created_at
+                                          ).toLocaleDateString(
+                                            "id-ID",
+                                            {
+                                              day: "numeric",
+                                              month: "short",
+                                              year: "numeric"
+                                            }
+                                          )}
+                                        </small>
+                                      </div>
+
+                                      <p>{comment.content}</p>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </article>
+                    );
+                  })}
+                </div>
+              </>
             )}
           </div>
         </section>
@@ -684,6 +1107,7 @@ function App() {
                   src="/logo-amplj.png"
                   alt="Logo AMPLJ"
                 />
+
                 <div>
                   <b>ASRAMA MAHASISWA</b>
                   <small>PUTRA LANNY JAYA</small>
@@ -733,6 +1157,7 @@ function App() {
           <div className="container mission-inner">
             <div>
               <span className="eyebrow">ARAH DAN TUJUAN</span>
+
               <h2>
                 Bertumbuh bersama,
                 <br />
@@ -758,17 +1183,20 @@ function App() {
             />
 
             <div className="facility-grid">
-              {facilities.map(({ icon: Icon, title, desc }, i) => (
-                <article className="facility-card" key={title}>
-                  <div className="facility-top">
-                    <span>0{i + 1}</span>
-                    <Icon size={25} />
-                  </div>
-                  <h3>{title}</h3>
-                  <p>{desc}</p>
-                  <span className="card-rule" />
-                </article>
-              ))}
+              {facilities.map(
+                ({ icon: Icon, title, desc }, i) => (
+                  <article className="facility-card" key={title}>
+                    <div className="facility-top">
+                      <span>0{i + 1}</span>
+                      <Icon size={25} />
+                    </div>
+
+                    <h3>{title}</h3>
+                    <p>{desc}</p>
+                    <span className="card-rule" />
+                  </article>
+                )
+              )}
             </div>
 
             <p className="small-note">
@@ -797,10 +1225,12 @@ function App() {
               {activities.map((a) => (
                 <article className="activity-item" key={a.number}>
                   <span>{a.number}</span>
+
                   <div>
                     <h3>{a.title}</h3>
                     <p>{a.text}</p>
                   </div>
+
                   <ChevronRight />
                 </article>
               ))}
@@ -827,6 +1257,7 @@ function App() {
                   onClick={() => setActiveImage(item)}
                 >
                   <img src={item.url} alt={item.title} />
+
                   <span>
                     {item.title}
                     <ArrowUpRight size={17} />
@@ -851,8 +1282,14 @@ function App() {
             <div className="leaders-content">
               <div className="leader-roster">
                 {leaders.map((leader, index) => (
-                  <article className="roster-item" key={leader.role}>
-                    <span className="roster-number">0{index + 1}</span>
+                  <article
+                    className="roster-item"
+                    key={leader.role}
+                  >
+                    <span className="roster-number">
+                      0{index + 1}
+                    </span>
+
                     <div>
                       <h3>{leader.name}</h3>
                       <p>{leader.role}</p>
@@ -890,8 +1327,10 @@ function App() {
 
               <div className="registration-info">
                 <Users size={25} />
+
                 <div>
                   <b>Proses pendaftaran</b>
+
                   <p>
                     Isi data dengan benar. Pengurus akan memeriksa
                     pendaftaran dan menghubungi calon penghuni untuk
@@ -902,8 +1341,10 @@ function App() {
 
               <div className="registration-info">
                 <HeartHandshake size={25} />
+
                 <div>
                   <b>Verifikasi pengurus</b>
+
                   <p>
                     Pengiriman formulir belum berarti otomatis diterima
                     sebagai penghuni asrama.
@@ -917,13 +1358,17 @@ function App() {
               onSubmit={handleRegistration}
             >
               <div className="form-heading">
-                <span className="eyebrow">FORMULIR CALON PENGHUNI</span>
+                <span className="eyebrow">
+                  FORMULIR CALON PENGHUNI
+                </span>
+
                 <h3>Data pendaftaran</h3>
                 <p>Lengkapi seluruh kolom di bawah ini.</p>
               </div>
 
               <label>
                 Nama Lengkap
+
                 <input
                   type="text"
                   placeholder="Masukkan nama lengkap"
@@ -940,6 +1385,7 @@ function App() {
 
               <label>
                 NIM (Nomor Induk Mahasiswa)
+
                 <input
                   type="text"
                   placeholder="Masukkan NIM"
@@ -956,6 +1402,7 @@ function App() {
 
               <label>
                 Nomor WhatsApp Aktif
+
                 <input
                   type="tel"
                   placeholder="Contoh: 08xxxxxxxxxx"
@@ -972,6 +1419,7 @@ function App() {
 
               <label>
                 Fakultas / Perguruan Tinggi
+
                 <input
                   type="text"
                   placeholder="Masukkan fakultas atau perguruan tinggi"
@@ -988,6 +1436,7 @@ function App() {
 
               <label>
                 Asal Distrik
+
                 <input
                   type="text"
                   placeholder="Masukkan asal distrik di Lanny Jaya"
@@ -1004,6 +1453,7 @@ function App() {
 
               <label>
                 Alasan Ingin Tinggal di Asrama
+
                 <textarea
                   rows="4"
                   placeholder="Tuliskan alasan mendaftar sebagai penghuni asrama"
@@ -1039,6 +1489,7 @@ function App() {
                 {registrationLoading
                   ? "Mengirim Pendaftaran..."
                   : "Kirim Formulir Pendaftaran"}
+
                 {!registrationLoading && <ArrowRight size={17} />}
               </button>
 
@@ -1064,12 +1515,15 @@ function App() {
               <div className="contact-details">
                 <div>
                   <MapPin />
+
                   <span>
                     <b>Alamat Asrama</b>
+
                     <small>
                       Perumnas 2, belakang PLTD Gunung, Kota Jayapura,
                       Papua, Indonesia.
                     </small>
+
                     <small>
                       <a
                         href="https://www.google.com/maps/search/?api=1&query=Perumnas+2+belakang+PLTD+Gunung+Jayapura"
@@ -1084,8 +1538,10 @@ function App() {
 
                 <div>
                   <Phone />
+
                   <span>
                     <b>WhatsApp Pengurus</b>
+
                     <small>
                       <a
                         href="https://wa.me/6285213647620"
@@ -1100,8 +1556,10 @@ function App() {
 
                 <div>
                   <Mail />
+
                   <span>
                     <b>Email</b>
+
                     <small>
                       <a href="mailto:kunumeaslan@gmail.com">
                         kunumeaslan@gmail.com
@@ -1113,8 +1571,14 @@ function App() {
             </div>
 
             <div className="contact-panel">
-              <span className="eyebrow">INFORMASI PENDAFTARAN</span>
-              <h3>Ingin menjadi bagian dari keluarga asrama?</h3>
+              <span className="eyebrow">
+                INFORMASI PENDAFTARAN
+              </span>
+
+              <h3>
+                Ingin menjadi bagian dari keluarga asrama?
+              </h3>
+
               <p>
                 Silakan isi formulir pendaftaran atau hubungi pengurus
                 untuk mengetahui persyaratan dan prosedur selanjutnya.
@@ -1150,6 +1614,7 @@ function App() {
               src="/logo-amplj.png"
               alt="Logo AMPLJ"
             />
+
             <div>
               <strong>ASRAMA PUTRA</strong>
               <small>LANNY JAYA</small>
@@ -1187,6 +1652,7 @@ function App() {
           <span>
             © {new Date().getFullYear()} Asrama Mahasiswa Putra Lanny Jaya.
           </span>
+
           <a href="#beranda">Kembali ke atas ↑</a>
         </div>
       </footer>
@@ -1206,7 +1672,11 @@ function App() {
             <X />
           </button>
 
-          <img src={activeImage.url} alt={activeImage.title} />
+          <img
+            src={activeImage.url}
+            alt={activeImage.title}
+          />
+
           <span>{activeImage.title}</span>
         </div>
       )}
