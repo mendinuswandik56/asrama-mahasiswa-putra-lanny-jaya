@@ -1555,3 +1555,224 @@
   white-space: pre-wrap;
   line-height: 1.7;
 }
+
+/* =================================
+   PENGUMUMAN - MEDIA
+================================= */
+
+.announcement-public-image,
+.announcement-public-video {
+  display: block;
+  width: 100%;
+  max-height: 440px;
+  object-fit: cover;
+  border-radius: 8px;
+  margin: 16px 0;
+}
+
+.announcement-video-frame {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: 8px;
+  margin: 16px 0;
+}
+
+/* =================================
+   PENGUMUMAN - TOMBOL
+================================= */
+
+.announcement-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(104, 29, 42, 0.12);
+}
+
+.announcement-action-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid rgba(104, 29, 42, 0.2);
+  background: transparent;
+  color: #681d2a;
+  padding: 10px 14px;
+  border-radius: 7px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.announcement-action-button:hover {
+  background: #681d2a;
+  color: #fff;
+}
+
+/* =================================
+   AREA KOMENTAR
+================================= */
+
+.announcement-comments {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(104, 29, 42, 0.15);
+}
+
+.announcement-comments h4 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 16px;
+  color: #351018;
+  font-size: 16px;
+}
+
+.announcement-comment-form {
+  display: grid;
+  gap: 11px;
+}
+
+.announcement-comment-form input,
+.announcement-comment-form textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 1px solid #ded6d1;
+  border-radius: 7px;
+  background: #fff;
+  color: #351018;
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+}
+
+.announcement-comment-form input:focus,
+.announcement-comment-form textarea:focus {
+  border-color: #681d2a;
+  box-shadow: 0 0 0 2px rgba(104, 29, 42, 0.08);
+}
+
+.announcement-comment-form textarea {
+  resize: vertical;
+  min-height: 85px;
+}
+
+.announcement-send-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  justify-self: start;
+  gap: 8px;
+  padding: 11px 16px;
+  border: none;
+  border-radius: 7px;
+  background: #681d2a;
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.announcement-send-button:hover {
+  background: #351018;
+}
+
+.announcement-send-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.announcement-comment-error {
+  margin: 12px 0;
+  color: #b42318;
+  font-size: 13px;
+}
+
+.announcement-comment-empty {
+  margin: 16px 0;
+  color: #777;
+  font-size: 13px;
+}
+
+.announcement-comment-list {
+  display: grid;
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.announcement-comment-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+}
+
+.announcement-comment-avatar {
+  width: 35px;
+  height: 35px;
+  flex: 0 0 35px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #681d2a;
+  color: #fff;
+  font-weight: 700;
+}
+
+.announcement-comment-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.announcement-comment-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+}
+
+.announcement-comment-meta strong {
+  color: #351018;
+  font-size: 13px;
+}
+
+.announcement-comment-meta small {
+  color: #888;
+  font-size: 11px;
+}
+
+.announcement-comment-body p {
+  margin: 5px 0 0;
+  color: #555;
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.announcement-warning {
+  color: #a15b12;
+  font-size: 13px;
+}
+
+@media (max-width: 600px) {
+  .announcement-actions {
+    gap: 8px;
+  }
+
+  .announcement-action-button {
+    flex: 1;
+    padding: 10px 8px;
+    font-size: 12px;
+  }
+
+  .announcement-comments {
+    margin-top: 16px;
+  }
+}
